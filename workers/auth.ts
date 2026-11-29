@@ -96,7 +96,9 @@ export async function handleAuth(
   request: Request,
   regionales: DatosRegionales = {},
 ) {
-  const response = await createAuth(env, db, regionales).handler(request);
+  const response = await createAuth(env, db, request, regionales).handler(
+    request,
+  );
   const location = response.headers.get("location");
   if (!location) return response;
 
@@ -113,11 +115,14 @@ export async function handleAuth(
 export type Auth = ReturnType<typeof createAuth>;
 
 // Se crea por request, igual que el cliente `pg`: la conexión sale de `withDb`.
+// `request` decide si la cookie es segura (ver `useSecureCookies`): todas las
+// llamadas lo pasan, así crean y buscan la cookie con el mismo nombre.
 // `regionales` son el país y la zona de Cloudflare (`conDatosRegionales`), ya
 // validados; solo los pasa `/api/auth/*`.
 export function createAuth(
   env: Env & ProxyEnv,
   db: Db,
+  request: Request,
   { pais, zonaHoraria }: DatosRegionales = {},
 ) {
   const proxySecret = env.OAUTH_PROXY_SECRET;
@@ -245,6 +250,12 @@ export function createAuth(
     // `enabled: true` queda apagado también en producción.
     rateLimit: { enabled: true, storage: "database" },
     advanced: {
+      // Cookie `__Secure-` con `Secure` en https (producción y previews); sin
+      // eso en http (local). Sin esta opción Better Auth lo decide con
+      // `NODE_ENV === "production"` (la `baseURL` dinámica no lo resuelve), y en
+      // el Worker `NODE_ENV` no existe: la cookie salía sin `Secure` también en
+      // producción.
+      useSecureCookies: new URL(request.url).protocol === "https:",
       database: { generateId: "uuid" },
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
