@@ -23,6 +23,7 @@ export default [
     // El rol activo es el primer tramo de la URL. Las secciones de cada uno se
     // suman acá y en `routes/rol/secciones.ts`.
     route("alumno", "routes/rol/rol.tsx", { id: "rol-alumno" }, [
+      route("agenda", "routes/alumno/agenda/agenda.tsx"),
       route("reservar", "routes/alumno/reservar/reservar.tsx"),
       perfil("alumno"),
     ]),

@@ -7,7 +7,10 @@ import type { Rol } from "~/shared/permisos";
 // Record<Rol, ...> obliga a definir secciones para TODOS los roles.
 // Esto solo muestra u oculta el menú: quien decide el acceso real es la API.
 const SECCIONES_POR_ROL: Record<Rol, DrawerSection[]> = {
-  alumno: [{ label: "Reservar clase", to: "/alumno/reservar" }],
+  alumno: [
+    { label: "Agenda", to: "/alumno/agenda" },
+    { label: "Reservar clase", to: "/alumno/reservar" },
+  ],
   profesor: [],
   admin: [{ label: "Materias", to: "/admin/materias" }],
 };
