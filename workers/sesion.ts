@@ -24,7 +24,7 @@ export const conSesion = (permisos?: Permisos) =>
     withDb(c.env, c.executionCtx, async (db) => {
       // ¿Quién es? Better Auth valida la cookie contra la tabla `session`
       // (vencida, revocada o usuario baneado = null).
-      const sesion = await createAuth(c.env, db).api.getSession({
+      const sesion = await createAuth(c.env, db, c.req.raw).api.getSession({
         headers: c.req.raw.headers,
       });
       if (!sesion) return c.json({ error: "Iniciá sesión" }, 401);
