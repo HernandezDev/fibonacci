@@ -7,8 +7,14 @@ import {
 import { css } from "styled-system/css";
 import { grid, hstack } from "styled-system/patterns";
 
+import { Avatar } from "~/components/Avatar";
 import { ButtonLink } from "~/components/Button";
-import { Card } from "~/components/Card";
+import {
+  Card,
+  CardAcciones,
+  CardHorario,
+  CardTitulo,
+} from "~/components/Card";
 import { api, controlarAcceso, mensajeDeError } from "~/lib/api";
 import { formatearPrecio } from "~/lib/precios";
 import { useSeleccion } from "~/lib/seleccion-contexto";
@@ -189,22 +195,22 @@ export default function Reservar({ loaderData }: Route.ComponentProps) {
                 };
                 const clave = `${turnoSeleccionado.profesorId}-${turnoSeleccionado.inicio}-${turnoSeleccionado.materiaId}`;
                 return (
-                  <Card
-                    key={clave}
-                    tipo="turno"
-                    titulo={t.materia.nombre}
-                    subtitulo={t.profesor.nombre}
-                    inicia={t.inicio}
-                    termina={t.fin}
-                    acciones={
-                      <div className={hstack({ gap: "3", alignItems: "center" })}>
-                        <span className={css({ fontWeight: "semibold" })}>
-                          {formatearPrecio(t.materia.precioPorBloque)}
-                        </span>
-                        <BotonElegirTurno turno={turnoSeleccionado} />
-                      </div>
-                    }
-                  />
+                  <Card key={clave} tipo="turno">
+                    <CardTitulo>{t.materia.nombre}</CardTitulo>
+                    <div className={hstack({ gap: "2" })}>
+                      <Avatar src={t.profesor.imagen} tamaño="chico" />
+                      <p className={css({ textStyle: "detalle" })}>
+                        {t.profesor.nombre}
+                      </p>
+                    </div>
+                    <CardHorario inicia={t.inicio} termina={t.fin} />
+                    <CardAcciones>
+                      <span className={css({ fontWeight: "semibold" })}>
+                        {formatearPrecio(t.materia.precioPorBloque)}
+                      </span>
+                      <BotonElegirTurno turno={turnoSeleccionado} />
+                    </CardAcciones>
+                  </Card>
                 );
               })}
             </div>

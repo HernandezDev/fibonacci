@@ -11,7 +11,12 @@ import { css } from "styled-system/css";
 import { grid, hstack, vstack } from "styled-system/patterns";
 
 import { Button, ButtonLink } from "~/components/Button";
-import { Card } from "~/components/Card";
+import {
+  Card,
+  CardAcciones,
+  CardHorario,
+  CardTitulo,
+} from "~/components/Card";
 import { api, controlarAcceso } from "~/lib/api";
 import { formatearPrecio } from "~/lib/precios";
 import { useSeleccion } from "~/lib/seleccion-contexto";
@@ -178,16 +183,21 @@ export default function Checkout({
                   <Card
                     key={`${turno.profesorId}-${turno.inicio}-${turno.materiaId}`}
                     tipo="clase"
-                    titulo={turno.materiaNombre}
-                    subtitulo={turno.profesorNombre}
-                    inicia={new Date(turno.inicio)}
-                    termina={new Date(turno.fin)}
                     className={
                       rechazado
                         ? css({ bg: "danger.bg", borderColor: "danger" })
                         : undefined
                     }
-                    acciones={
+                  >
+                    <CardTitulo>{turno.materiaNombre}</CardTitulo>
+                    <p className={css({ textStyle: "detalle" })}>
+                      {turno.profesorNombre}
+                    </p>
+                    <CardHorario
+                      inicia={new Date(turno.inicio)}
+                      termina={new Date(turno.fin)}
+                    />
+                    <CardAcciones>
                       <div
                         className={vstack({
                           alignItems: "stretch",
@@ -223,8 +233,8 @@ export default function Checkout({
                           </Button>
                         </div>
                       </div>
-                    }
-                  />
+                    </CardAcciones>
+                  </Card>
                 );
               })}
             </div>
