@@ -44,6 +44,8 @@ type CardProps = Omit<ComponentProps<"article">, "className" | "title"> &
     termina: Date;
     // Por ejemplo, el botón Reservar.
     acciones?: ReactNode;
+    // Va al lado del subtítulo (por ejemplo, la foto de esa persona).
+    children?: ReactNode;
   };
 
 // La receta no define `display`: el `article` lo decide quien lo usa con
@@ -56,6 +58,7 @@ export function Card({
   inicia,
   termina,
   acciones,
+  children,
   ...props
 }: CardProps) {
   const { fecha, hora } = useLocale();
@@ -65,9 +68,15 @@ export function Card({
         <h3 className={css({ textStyle: "titulo", color: "heading" })}>
           {titulo}
         </h3>
-        {subtitulo && (
-          <p className={css({ textStyle: "detalle" })}>{subtitulo}</p>
-        )}
+        {subtitulo &&
+          (!children ? (
+            <p className={css({ textStyle: "detalle" })}>{subtitulo}</p>
+          ) : (
+            <div className={hstack({ gap: "2" })}>
+              {children}
+              <p className={css({ textStyle: "detalle" })}>{subtitulo}</p>
+            </div>
+          ))}
         <p
           className={css({
             textStyle: "detalle",

@@ -10,6 +10,7 @@ import type { InferRequestType } from "hono/client";
 import { css } from "styled-system/css";
 import { grid } from "styled-system/patterns";
 
+import { Avatar } from "~/components/Avatar";
 import { Button } from "~/components/Button";
 import { Card } from "~/components/Card";
 import { api, controlarAcceso, mensajeDeError } from "~/lib/api";
@@ -241,7 +242,12 @@ export default function Reservar({
                         {enviada === clave ? "Reservando…" : "Reservar"}
                       </Button>
                     }
-                  />
+                  >
+                    <Avatar
+                      src={t.profesor.imagen}
+                      tamaño="chico"
+                    />
+                  </Card>
                 );
               })}
             </div>
