@@ -15,7 +15,7 @@
 // Corre con tsx porque `workers/db` importa sin extensión, y Node solo no
 // resuelve esos imports.
 import { drizzle } from "drizzle-orm/node-postgres";
-import { and, eq, inArray, notExists } from "drizzle-orm";
+import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import { createInterface } from "node:readline/promises";
 import { Client } from "pg";
 
@@ -53,15 +53,18 @@ type Regla = { dia: number; inicio: string; fin: string };
 // Los emails usan `.invalid` (RFC 2606): ese dominio no existe, así que nadie
 // puede entrar con Google con el email de un profesor de prueba y quedarse con
 // su cuenta. Estos usuarios no pueden iniciar sesión: solo aparecen en la oferta.
+// `imagen` es una foto de prueba (va a `user.image`, como la de Google).
 const PROFESORES: {
   nombre: string;
   email: string;
+  imagen: string;
   materias: string[];
   reglas: Regla[];
 }[] = [
   {
     nombre: "Laura Gómez",
     email: "laura.gomez@profesores.fibonacci.invalid",
+    imagen: "https://i.ibb.co/Y42FXsBk/laura-gomez.jpg",
     materias: ["Matemática (secundaria)", "Geometría"],
     reglas: [
       ...horas(1, "15:00", 4),
@@ -72,6 +75,7 @@ const PROFESORES: {
   {
     nombre: "Martín Ferreyra",
     email: "martin.ferreyra@profesores.fibonacci.invalid",
+    imagen: "https://i.ibb.co/nsQvVKzY/martin-ferreyra.jpg",
     materias: ["Álgebra", "Análisis Matemático I", "Análisis Matemático II"],
     reglas: [
       ...horas(2, "18:00", 3),
@@ -82,6 +86,7 @@ const PROFESORES: {
   {
     nombre: "Sofía Benítez",
     email: "sofia.benitez@profesores.fibonacci.invalid",
+    imagen: "https://i.ibb.co/jPH9VYh5/sofia-benitez.jpg",
     materias: [
       "Probabilidad y Estadística",
       "Análisis Matemático I",
@@ -215,20 +220,22 @@ async function cargar() {
     const idMateria = new Map(materias.map((m) => [m.nombre, m.id]));
 
     // Las horas de sus reglas son de esta zona. Si el profesor ya existe, solo
-    // se le actualiza la zona: un profesor sin zona no ofrece turnos.
+    // se le actualizan la zona (un profesor sin zona no ofrece turnos) y la foto.
     await tx
       .insert(user)
       .values(
         PROFESORES.map((p) => ({
           name: p.nombre,
           email: p.email,
+          image: p.imagen,
           role: "profesor",
           zonaHoraria: ZONA_PROFESORES,
         })),
       )
       .onConflictDoUpdate({
         target: user.email,
-        set: { zonaHoraria: ZONA_PROFESORES },
+        // `excluded` es la fila que se intentó insertar: la foto de cada uno.
+        set: { zonaHoraria: ZONA_PROFESORES, image: sql`excluded.image` },
       });
     const profesores = await tx
       .select({ id: user.id, email: user.email })
