@@ -18,25 +18,24 @@ import type { CamposDe } from "./campos";
 // Hora "HH:MM", sin segundos: así las horas se comparan bien como texto.
 const hora = z.iso.time({ precision: -1 });
 
-// Reservar: `terminaEn` sale de la regla del profesor y `alumnoId`, de la
-// sesión. La fecha llega como texto ISO con zona y la ruta la recibe como Date.
-export const reservarTurno = z.object({
-  profesorId: z.uuid(),
-  materiaId: z.uuid(),
-  iniciaEn: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
-} satisfies CamposDe<typeof turno>);
-
-// Checkout: el precio esperado solo detecta si cambió desde que se armó el
-// carrito. El importe real siempre se lee de la base al confirmar.
+// Checkout: los turnos a reservar, de una vez. De cada uno, `terminaEn` sale de
+// la regla del profesor y `alumnoId`, de la sesión. La fecha llega como texto
+// ISO con zona y la ruta la recibe como Date. `precioEsperado` no es una
+// columna de `turno` (por eso va en `.extend()`, fuera del `satisfies`): se
+// compara con `profesor_materia.precio_por_bloque` y solo detecta si cambió
+// desde que se armó el carrito. El importe real siempre se lee de la base.
 export const confirmarCheckout = z.object({
   turnos: z
     .array(
-      z.object({
-        profesorId: z.uuid(),
-        materiaId: z.uuid(),
-        iniciaEn: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
-        precioEsperado: z.int().positive(),
-      }),
+      z
+        .object({
+          profesorId: z.uuid(),
+          materiaId: z.uuid(),
+          iniciaEn: z.iso
+            .datetime({ offset: true })
+            .transform((s) => new Date(s)),
+        } satisfies CamposDe<typeof turno>)
+        .extend({ precioEsperado: z.int().positive() }),
     )
     .min(1),
 }).refine(

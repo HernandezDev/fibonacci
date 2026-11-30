@@ -20,11 +20,7 @@ import {
 } from "../db";
 import { conSesion } from "../sesion";
 import { validar } from "../validaciones/campos";
-import {
-  confirmarCheckout,
-  filtroDisponibles,
-  reservarTurno,
-} from "../validaciones/turnos";
+import { confirmarCheckout, filtroDisponibles } from "../validaciones/turnos";
 
 type FalloCheckout = {
   checkout: true;
@@ -203,7 +199,18 @@ export const turnos = new Hono<{ Bindings: Env }>()
     return c.json(filas);
   })
   // Confirma el carrito entero en una transacción: una clase inválida o un
-  // conflicto revierte también las inserciones anteriores.
+  // conflicto revierte también las inserciones anteriores. Es la única forma
+  // de reservar (un solo turno es un carrito de uno). Por cada turno, dos
+  // consultas del builder (y no un `insert ... select`, que en Drizzle exige
+  // todas las columnas de la tabla, `id` y defaults incluidos), así Drizzle
+  // infiere los tipos y convierte las fechas a `Date`:
+  // 1. ¿Es uno de los que lista `/disponibles`? Las mismas condiciones, salvo
+  //    el solapamiento. Si sí, da `terminaEn` (de la regla), el precio y los
+  //    nombres.
+  // 2. El insert. Los solapamientos los deciden dos exclusion constraints,
+  //    también si se reserva a la vez: que nadie haya tomado ese horario del
+  //    profesor (`turno_profesor_sin_solapamiento`) y que el alumno no tenga
+  //    otro turno que se pise (`turno_alumno_sin_solapamiento`).
   .post(
     "/checkout",
     conSesion({ turno: ["reservar"] }),
@@ -343,102 +350,5 @@ export const turnos = new Hono<{ Bindings: Env }>()
         }
         throw err;
       }
-    },
-  )
-  // Reservar un turno libre para el usuario de la sesión. `terminaEn` sale de
-  // la regla, no del cliente. Los solapamientos los deciden dos exclusion
-  // constraints, también si se reserva a la vez: que nadie haya tomado ese
-  // horario del profesor (`turno_profesor_sin_solapamiento`) y que el alumno
-  // no tenga otro turno que se pise (`turno_alumno_sin_solapamiento`). Responde con la misma forma que `/disponibles`
-  // (con una sola materia), para que el cliente muestre qué reservó.
-  // Son dos consultas del builder (y no un `insert ... select`, que en Drizzle
-  // exige todas las columnas de la tabla, `id` y defaults incluidos): así
-  // Drizzle infiere los tipos y convierte las fechas a `Date`.
-  .post(
-    "/",
-    conSesion({ turno: ["reservar"] }),
-    validar("json", reservarTurno),
-    async (c) => {
-      const { profesorId, materiaId, iniciaEn } = c.req.valid("json");
-      const db = c.var.db;
-      const yo = c.var.usuario.id;
-      const zona = user.zonaHoraria;
-      const inicio = sql`${iniciaEn.toISOString()}::timestamptz`;
-      // El inicio en el calendario del profesor, para compararlo con la regla.
-      const local = sql`(${inicio} at time zone ${zona})`;
-
-      // 1. ¿Es uno de los turnos que lista `/disponibles`? Las mismas
-      // condiciones, salvo el solapamiento (eso lo decide el insert). Si sí,
-      // da el fin (de la regla) y los nombres para la respuesta.
-      const [libre] = await db
-        .select({
-          terminaEn:
-            sql`(${local}::date + ${reglaDisponibilidad.horaFin}) at time zone ${zona}`.mapWith(
-              turno.terminaEn,
-            ),
-          profesor: user.name,
-          materia: materia.nombre,
-          precioPorBloque: profesorMateria.precioPorBloque,
-        })
-        .from(reglaDisponibilidad)
-        .innerJoin(user, eq(user.id, reglaDisponibilidad.profesorId))
-        .innerJoin(
-          profesorMateria,
-          eq(profesorMateria.profesorId, reglaDisponibilidad.profesorId),
-        )
-        .innerJoin(materia, eq(materia.id, profesorMateria.materiaId))
-        .where(
-          and(
-            eq(reglaDisponibilidad.profesorId, profesorId),
-            eq(materia.id, materiaId),
-            materiaReservable,
-            isNotNull(zona),
-            sql`',' || ${user.role} || ',' like '%,profesor,%'`,
-            sql`${user.banned} is not true`,
-            ne(user.id, yo),
-            sql`extract(isodow from ${local}) = ${reglaDisponibilidad.diaSemana}`,
-            sql`${local}::time = ${reglaDisponibilidad.horaInicio}`,
-            sql`${inicio} >= now()`,
-            sql`${inicio} < now() + interval '7 days'`,
-          ),
-        )
-        .limit(1);
-      if (!libre || libre.precioPorBloque === null) {
-        return c.json({ error: "Ese turno no está disponible" }, 404);
-      }
-
-      // 2. Reservarlo. Si se pisa con otro turno del profesor o del alumno
-      // (también si pasó entre las dos consultas), la base lo rechaza.
-      let nuevo;
-      try {
-        [nuevo] = await db
-          .insert(turno)
-          .values({
-            profesorId,
-            alumnoId: yo,
-            materiaId,
-            iniciaEn,
-            terminaEn: libre.terminaEn,
-            importe: libre.precioPorBloque,
-          })
-          .returning({
-            id: turno.id,
-            inicio: turno.iniciaEn,
-            fin: turno.terminaEn,
-          });
-      } catch (err) {
-        const constraint = exclusionViolada(err);
-        if (typeof constraint === "string" && constraint in SOLAPAMIENTO) {
-          return c.json({ error: SOLAPAMIENTO[constraint] }, 409);
-        }
-        throw err;
-      }
-
-      const fila = {
-        ...nuevo,
-        profesor: { id: profesorId, nombre: libre.profesor },
-        materia: { id: materiaId, nombre: libre.materia },
-      };
-      return c.json(fila, 201);
     },
   );
