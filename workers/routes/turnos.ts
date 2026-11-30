@@ -31,6 +31,7 @@ type FilaDisponible = {
   fin: string;
   profesorId: string;
   profesorNombre: string;
+  profesorImagen: string | null;
   materias: MateriaDisponible[];
 };
 
@@ -84,6 +85,7 @@ export const turnos = new Hono<{ Bindings: Env }>()
           to_json(dia.fin) #>> '{}' as fin,
           ${user.id} as "profesorId",
           ${user.name} as "profesorNombre",
+          ${user.image} as "profesorImagen",
           ofrece.materias
         from ${reglaDisponibilidad}
         join ${user} on ${user.id} = ${reglaDisponibilidad.profesorId}
@@ -129,7 +131,11 @@ export const turnos = new Hono<{ Bindings: Env }>()
         rows.map((f) => ({
           inicio: new Date(f.inicio).toISOString(),
           fin: new Date(f.fin).toISOString(),
-          profesor: { id: f.profesorId, nombre: f.profesorNombre },
+          profesor: {
+            id: f.profesorId,
+            nombre: f.profesorNombre,
+            imagen: f.profesorImagen,
+          },
           materias: f.materias,
         })),
       );
