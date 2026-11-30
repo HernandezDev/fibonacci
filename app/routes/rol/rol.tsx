@@ -5,6 +5,7 @@ import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
 import { Drawer } from "~/components/Drawer";
+import { useSeleccion } from "~/lib/seleccion-contexto";
 import { cerrarSesion, sesionContext } from "~/lib/sesion";
 import { esRol, rolesDe, type Rol } from "~/shared/permisos";
 
@@ -44,6 +45,7 @@ export function shouldRevalidate() {
 export default function PanelDeRol({ loaderData }: Route.ComponentProps) {
   const [abierto, setAbierto] = useState(false);
   const navigate = useNavigate();
+  const { descartar } = useSeleccion();
 
   function cambiarRol(rol: Rol) {
     setAbierto(false);
@@ -51,6 +53,7 @@ export default function PanelDeRol({ loaderData }: Route.ComponentProps) {
   }
 
   async function salir() {
+    descartar();
     await cerrarSesion();
     setAbierto(false);
     navigate("/login");

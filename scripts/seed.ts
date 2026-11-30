@@ -44,6 +44,7 @@ const MATERIAS = [
 
 // Zona horaria de todos los profesores de prueba.
 const ZONA_PROFESORES = "America/Argentina/Buenos_Aires";
+const PRECIO_PROVISORIO_POR_BLOQUE = 15_000;
 
 // Días: 1 = lunes ... 7 = domingo. Horas en la zona del profesor
 // (`ZONA_PROFESORES`), `HH:MM`. Cada regla es un turno reservable, así que
@@ -255,11 +256,16 @@ async function cargar() {
             materiaId: idMateria.get(nombre)!,
             habilitado: true,
             activo: true,
+            precioPorBloque: prod ? null : PRECIO_PROVISORIO_POR_BLOQUE,
           })),
         )
         .onConflictDoUpdate({
           target: [profesorMateria.profesorId, profesorMateria.materiaId],
-          set: { habilitado: true, activo: true },
+          set: {
+            habilitado: true,
+            activo: true,
+            precioPorBloque: prod ? null : PRECIO_PROVISORIO_POR_BLOQUE,
+          },
         });
 
       // Los turnos no apuntan a las reglas, así que reemplazarlas no los toca.

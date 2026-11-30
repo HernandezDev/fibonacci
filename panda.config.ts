@@ -72,6 +72,7 @@ export default defineConfig({
           },
           danger: {
             DEFAULT: { value: '{colors.red.600}' },
+            bg: { value: '{colors.red.50}' },
             text: { value: '{colors.white}' },
           },
         },

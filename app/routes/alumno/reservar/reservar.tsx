@@ -2,16 +2,13 @@ import {
   Link,
   redirect,
   type ShouldRevalidateFunctionArgs,
-  useNavigation,
   useSearchParams,
-  useSubmit,
 } from "react-router";
-import type { InferRequestType } from "hono/client";
 import { css } from "styled-system/css";
 import { grid, hstack } from "styled-system/patterns";
 
 import { Avatar } from "~/components/Avatar";
-import { Button } from "~/components/Button";
+import { ButtonLink } from "~/components/Button";
 import {
   Card,
   CardAcciones,
@@ -19,25 +16,19 @@ import {
   CardTitulo,
 } from "~/components/Card";
 import { api, controlarAcceso, mensajeDeError } from "~/lib/api";
-import { useLocale } from "~/lib/locale";
+import { formatearPrecio } from "~/lib/precios";
+import { useSeleccion } from "~/lib/seleccion-contexto";
+import type { TurnoSeleccionado } from "~/lib/seleccion";
 import { sesionContext } from "~/lib/sesion";
 
 import type { Route } from "./+types/reservar";
+import { BotonElegirTurno } from "./components/BotonElegirTurno";
 
 export function meta() {
   return [{ title: "Reservar — Instituto Fibonacci" }];
 }
 
-type Materia = { id: string; nombre: string };
-
-// Lo que manda cada card al `clientAction` (`useSubmit` con `encType:
-// "application/json"`): el mismo cuerpo de `POST /api/turnos`, con el tipo que
-// Hono RPC infiere del esquema `reservarTurno`. Lo valida la API.
-type Reserva = InferRequestType<typeof api.turnos.$post>["json"];
-
-// Un turno libre todavía no tiene `id`: profesor, inicio y materia lo
-// identifican. Es la `key` de la card y dice cuál se está enviando.
-const claveDe = (r: Reserva) => `${r.profesorId}-${r.iniciaEn}-${r.materiaId}`;
+type Materia = { id: string; nombre: string; precioPorBloque: number };
 
 // Turnos libres de los próximos 7 días. Se piden una sola vez y sin filtro:
 // el filtro por materia se aplica acá, en el cliente (son pocos datos). Sin
@@ -69,27 +60,6 @@ export async function clientLoader({ context }: Route.ClientLoaderArgs) {
   return { error: null, turnos, materias };
 }
 
-// Reservar el turno de una card. Si sale bien o mal, React Router vuelve a
-// correr el loader: el turno reservado (o el que ya tomó otro) desaparece de la
-// lista.
-export async function clientAction({ request }: Route.ClientActionArgs) {
-  const res = await api.turnos.$post({
-    json: (await request.json()) as Reserva,
-  });
-  controlarAcceso(res);
-  if (!res.ok) return { error: await mensajeDeError(res), reservado: null };
-
-  const t = await res.json();
-  return {
-    error: null,
-    reservado: {
-      materia: t.materia.nombre,
-      profesor: t.profesor.nombre,
-      inicio: new Date(t.inicio),
-    },
-  };
-}
-
 // Cambiar `?materia=` no vuelve a pedir los turnos: el filtro es local. Lo
 // demás (otra ruta, un envío de formulario) sigue el comportamiento normal.
 export function shouldRevalidate({
@@ -102,23 +72,15 @@ export function shouldRevalidate({
   return defaultShouldRevalidate;
 }
 
-export default function Reservar({
-  loaderData,
-  actionData,
-}: Route.ComponentProps) {
+export default function Reservar({ loaderData }: Route.ComponentProps) {
   const { error, turnos, materias } = loaderData;
-  const { fecha, hora } = useLocale();
-  // Mientras se reserva uno, se deshabilitan todos los botones; el que se
-  // envió dice "Reservando…".
-  const navigation = useNavigation();
-  const enviada = navigation.json && claveDe(navigation.json as Reserva);
-  const submit = useSubmit();
+  const { cantidad } = useSeleccion();
   // La materia elegida vive en la URL: se puede compartir y sobrevive a una
   // recarga. Se lee acá y no en el loader, porque el loader no corre al
   // cambiarla.
-  // Cada card es un turno de UNA materia: así el botón Reservar ya sabe qué
-  // reservar. Con "Todas", un turno aparece una vez por cada materia que da el
-  // profesor (maqueta: son muchas cards; se va a ajustar).
+  // Cada card es un turno de UNA materia: así se agrega al carrito con los
+  // datos de profesor, materia, horario y tarifa. Con "Todas", un turno aparece
+  // una vez por cada materia que da el profesor (maqueta: son muchas cards).
   const [params, setParams] = useSearchParams();
   const materiaId = params.get("materia") ?? "";
   const elegida = materias.find((m) => m.id === materiaId);
@@ -138,29 +100,31 @@ export default function Reservar({
 
   return (
     <main className={css({ maxW: "960px", mx: "auto", px: "6", py: "16" })}>
-      <h1
+      <div
         className={css({
-          fontSize: "3xl",
-          fontWeight: "bold",
-          color: "heading",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "3",
         })}
       >
-        Reservar un turno
-      </h1>
-
-      {actionData?.reservado && (
-        <p role="status" className={css({ mt: "6" })}>
-          Reservaste {actionData.reservado.materia} con{" "}
-          {actionData.reservado.profesor}, el{" "}
-          {fecha.format(actionData.reservado.inicio)} a las{" "}
-          {hora.format(actionData.reservado.inicio)}.
-        </p>
-      )}
-      {actionData?.error && (
-        <p role="alert" className={css({ mt: "6", color: "danger" })}>
-          {actionData.error}
-        </p>
-      )}
+        <h1
+          className={css({
+            fontSize: { base: "2xl", md: "3xl" },
+            fontWeight: "bold",
+            color: "heading",
+          })}
+        >
+          Reservar un turno
+        </h1>
+        <ButtonLink
+          to="/alumno/checkout"
+          className={css({ display: "inline-flex" })}
+        >
+          Checkout ({cantidad})
+        </ButtonLink>
+      </div>
 
       {error ? (
         <p role="alert" className={css({ mt: "6", color: "danger" })}>
@@ -220,12 +184,16 @@ export default function Reservar({
               })}
             >
               {visibles.map((t) => {
-                const reserva: Reserva = {
+                const turnoSeleccionado: TurnoSeleccionado = {
                   profesorId: t.profesor.id,
+                  profesorNombre: t.profesor.nombre,
                   materiaId: t.materia.id,
-                  iniciaEn: t.inicio.toISOString(),
+                  materiaNombre: t.materia.nombre,
+                  precioPorBloque: t.materia.precioPorBloque,
+                  inicio: t.inicio.toISOString(),
+                  fin: t.fin.toISOString(),
                 };
-                const clave = claveDe(reserva);
+                const clave = `${turnoSeleccionado.profesorId}-${turnoSeleccionado.inicio}-${turnoSeleccionado.materiaId}`;
                 return (
                   <Card key={clave} tipo="turno">
                     <CardTitulo>{t.materia.nombre}</CardTitulo>
@@ -237,17 +205,10 @@ export default function Reservar({
                     </div>
                     <CardHorario inicia={t.inicio} termina={t.fin} />
                     <CardAcciones>
-                      <Button
-                        disabled={navigation.state !== "idle"}
-                        onClick={() =>
-                          submit(reserva, {
-                            method: "post",
-                            encType: "application/json",
-                          })
-                        }
-                      >
-                        {enviada === clave ? "Reservando…" : "Reservar"}
-                      </Button>
+                      <span className={css({ fontWeight: "semibold" })}>
+                        {formatearPrecio(t.materia.precioPorBloque)}
+                      </span>
+                      <BotonElegirTurno turno={turnoSeleccionado} />
                     </CardAcciones>
                   </Card>
                 );

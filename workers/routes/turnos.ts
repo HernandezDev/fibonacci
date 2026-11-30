@@ -20,9 +20,39 @@ import {
 } from "../db";
 import { conSesion } from "../sesion";
 import { validar } from "../validaciones/campos";
-import { filtroDisponibles, reservarTurno } from "../validaciones/turnos";
+import {
+  confirmarCheckout,
+  filtroDisponibles,
+  reservarTurno,
+} from "../validaciones/turnos";
 
-type MateriaDisponible = { id: string; nombre: string };
+type FalloCheckout = {
+  checkout: true;
+  status: 404 | 409;
+  mensaje: string;
+  indice: number;
+};
+
+function esFalloCheckout(err: unknown): err is FalloCheckout {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "checkout" in err &&
+    err.checkout === true &&
+    "status" in err &&
+    (err.status === 404 || err.status === 409) &&
+    "mensaje" in err &&
+    typeof err.mensaje === "string" &&
+    "indice" in err &&
+    typeof err.indice === "number"
+  );
+}
+
+type MateriaDisponible = {
+  id: string;
+  nombre: string;
+  precioPorBloque: number;
+};
 
 // En `execute`, Drizzle no convierte las columnas: `timestamptz` llega como
 // texto. Por eso se piden en ISO 8601 (`to_json`) y se normalizan a UTC.
@@ -53,7 +83,8 @@ function exclusionViolada(err: unknown) {
 
 // Mensaje para cada exclusion constraint de `turno` (migraciones 0003 y 0006).
 const SOLAPAMIENTO: Record<string, string> = {
-  turno_profesor_sin_solapamiento: "Ese turno ya lo reservó otra persona",
+  turno_profesor_sin_solapamiento:
+    "Este turno ya está reservado por otro usuario.",
   turno_alumno_sin_solapamiento: "Ya tenés otro turno en ese horario",
 };
 
@@ -101,7 +132,11 @@ export const turnos = new Hono<{ Bindings: Env }>()
         -- Las materias que ese profesor ofrece y se pueden reservar.
         cross join lateral (
           select json_agg(
-            json_build_object('id', ${materia.id}, 'nombre', ${materia.nombre})
+            json_build_object(
+              'id', ${materia.id},
+              'nombre', ${materia.nombre},
+              'precioPorBloque', ${profesorMateria.precioPorBloque}
+            )
             order by ${materia.nombre}
           ) as materias
           from ${profesorMateria}
@@ -167,6 +202,149 @@ export const turnos = new Hono<{ Bindings: Env }>()
       .orderBy(asc(turno.iniciaEn));
     return c.json(filas);
   })
+  // Confirma el carrito entero en una transacción: una clase inválida o un
+  // conflicto revierte también las inserciones anteriores.
+  .post(
+    "/checkout",
+    conSesion({ turno: ["reservar"] }),
+    validar("json", confirmarCheckout),
+    async (c) => {
+      const { turnos } = c.req.valid("json");
+      const db = c.var.db;
+      const yo = c.var.usuario.id;
+      const zona = user.zonaHoraria;
+
+      try {
+        const reservas = await db.transaction(async (tx) => {
+          const confirmadas: {
+            id: string;
+            inicio: Date;
+            fin: Date;
+            importe: number;
+            profesor: { id: string; nombre: string };
+            materia: { id: string; nombre: string };
+          }[] = [];
+
+          for (const [indice, seleccion] of turnos.entries()) {
+            const inicio = sql`${seleccion.iniciaEn.toISOString()}::timestamptz`;
+            const local = sql`(${inicio} at time zone ${zona})`;
+            const [libre] = await tx
+              .select({
+                terminaEn:
+                  sql`(${local}::date + ${reglaDisponibilidad.horaFin}) at time zone ${zona}`.mapWith(
+                    turno.terminaEn,
+                  ),
+                profesor: user.name,
+                materia: materia.nombre,
+                precioPorBloque: profesorMateria.precioPorBloque,
+              })
+              .from(reglaDisponibilidad)
+              .innerJoin(user, eq(user.id, reglaDisponibilidad.profesorId))
+              .innerJoin(
+                profesorMateria,
+                eq(profesorMateria.profesorId, reglaDisponibilidad.profesorId),
+              )
+              .innerJoin(materia, eq(materia.id, profesorMateria.materiaId))
+              .where(
+                and(
+                  eq(reglaDisponibilidad.profesorId, seleccion.profesorId),
+                  eq(materia.id, seleccion.materiaId),
+                  materiaReservable,
+                  isNotNull(zona),
+                  sql`',' || ${user.role} || ',' like '%,profesor,%'`,
+                  sql`${user.banned} is not true`,
+                  ne(user.id, yo),
+                  sql`extract(isodow from ${local}) = ${reglaDisponibilidad.diaSemana}`,
+                  sql`${local}::time = ${reglaDisponibilidad.horaInicio}`,
+                  sql`${inicio} >= now()`,
+                  sql`${inicio} < now() + interval '7 days'`,
+                ),
+              )
+              .limit(1);
+
+            if (!libre || libre.precioPorBloque === null) {
+              throw {
+                checkout: true,
+                status: 404,
+                mensaje: "Uno de los turnos seleccionados ya no está disponible",
+                indice,
+              } satisfies FalloCheckout;
+            }
+            if (libre.precioPorBloque !== seleccion.precioEsperado) {
+              throw {
+                checkout: true,
+                status: 409,
+                mensaje:
+                  "Cambió la tarifa de una materia. Revisá el checkout antes de confirmar.",
+                indice,
+              } satisfies FalloCheckout;
+            }
+
+            let nuevo;
+            try {
+              [nuevo] = await tx
+                .insert(turno)
+                .values({
+                  profesorId: seleccion.profesorId,
+                  alumnoId: yo,
+                  materiaId: seleccion.materiaId,
+                  iniciaEn: seleccion.iniciaEn,
+                  terminaEn: libre.terminaEn,
+                  importe: libre.precioPorBloque,
+                })
+                .returning({
+                  id: turno.id,
+                  inicio: turno.iniciaEn,
+                  fin: turno.terminaEn,
+                  importe: turno.importe,
+                });
+            } catch (err) {
+              const constraint = exclusionViolada(err);
+              if (
+                typeof constraint === "string" &&
+                constraint in SOLAPAMIENTO
+              ) {
+                throw {
+                  checkout: true,
+                  status: 409,
+                  mensaje: SOLAPAMIENTO[constraint],
+                  indice,
+                } satisfies FalloCheckout;
+              }
+              throw err;
+            }
+
+            confirmadas.push({
+              ...nuevo,
+              importe: libre.precioPorBloque,
+              profesor: {
+                id: seleccion.profesorId,
+                nombre: libre.profesor,
+              },
+              materia: {
+                id: seleccion.materiaId,
+                nombre: libre.materia,
+              },
+            });
+          }
+
+          return confirmadas;
+        });
+
+        return c.json({ reservas }, 201);
+      } catch (err) {
+        if (esFalloCheckout(err)) {
+          return c.json({ error: err.mensaje, indice: err.indice }, err.status);
+        }
+
+        const constraint = exclusionViolada(err);
+        if (typeof constraint === "string" && constraint in SOLAPAMIENTO) {
+          return c.json({ error: SOLAPAMIENTO[constraint] }, 409);
+        }
+        throw err;
+      }
+    },
+  )
   // Reservar un turno libre para el usuario de la sesión. `terminaEn` sale de
   // la regla, no del cliente. Los solapamientos los deciden dos exclusion
   // constraints, también si se reserva a la vez: que nadie haya tomado ese
@@ -200,6 +378,7 @@ export const turnos = new Hono<{ Bindings: Env }>()
             ),
           profesor: user.name,
           materia: materia.nombre,
+          precioPorBloque: profesorMateria.precioPorBloque,
         })
         .from(reglaDisponibilidad)
         .innerJoin(user, eq(user.id, reglaDisponibilidad.profesorId))
@@ -224,7 +403,7 @@ export const turnos = new Hono<{ Bindings: Env }>()
           ),
         )
         .limit(1);
-      if (!libre) {
+      if (!libre || libre.precioPorBloque === null) {
         return c.json({ error: "Ese turno no está disponible" }, 404);
       }
 
@@ -240,6 +419,7 @@ export const turnos = new Hono<{ Bindings: Env }>()
             materiaId,
             iniciaEn,
             terminaEn: libre.terminaEn,
+            importe: libre.precioPorBloque,
           })
           .returning({
             id: turno.id,

@@ -26,6 +26,30 @@ export const reservarTurno = z.object({
   iniciaEn: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
 } satisfies CamposDe<typeof turno>);
 
+// Checkout: el precio esperado solo detecta si cambió desde que se armó el
+// carrito. El importe real siempre se lee de la base al confirmar.
+export const confirmarCheckout = z.object({
+  turnos: z
+    .array(
+      z.object({
+        profesorId: z.uuid(),
+        materiaId: z.uuid(),
+        iniciaEn: z.iso.datetime({ offset: true }).transform((s) => new Date(s)),
+        precioEsperado: z.int().positive(),
+      }),
+    )
+    .min(1),
+}).refine(
+  ({ turnos }) =>
+    new Set(
+      turnos.map(
+        ({ profesorId, materiaId, iniciaEn }) =>
+          `${profesorId}-${materiaId}-${iniciaEn.toISOString()}`,
+      ),
+    ).size === turnos.length,
+  { message: "No repitas un turno en el checkout" },
+);
+
 // Regla semanal del profesor de la sesión. Repite los `check` de la base para
 // responder un error claro en vez del de Postgres.
 export const crearRegla = z

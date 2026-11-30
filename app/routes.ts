@@ -24,6 +24,7 @@ export default [
     // suman acá y en `routes/rol/secciones.ts`.
     route("alumno", "routes/rol/rol.tsx", { id: "rol-alumno" }, [
       route("agenda", "routes/alumno/agenda/agenda.tsx"),
+      route("checkout", "routes/alumno/checkout/checkout.tsx"),
       route("reservar", "routes/alumno/reservar/reservar.tsx"),
       perfil("alumno"),
     ]),
