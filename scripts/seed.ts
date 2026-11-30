@@ -44,6 +44,7 @@ const MATERIAS = [
 
 // Zona horaria de todos los profesores de prueba.
 const ZONA_PROFESORES = "America/Argentina/Buenos_Aires";
+// Precio ficticio de prueba, también en producción hasta que se configure uno real.
 const PRECIO_PROVISORIO_POR_BLOQUE = 15_000;
 
 // Días: 1 = lunes ... 7 = domingo. Horas en la zona del profesor
@@ -256,7 +257,7 @@ async function cargar() {
             materiaId: idMateria.get(nombre)!,
             habilitado: true,
             activo: true,
-            precioPorBloque: prod ? null : PRECIO_PROVISORIO_POR_BLOQUE,
+            precioPorBloque: PRECIO_PROVISORIO_POR_BLOQUE,
           })),
         )
         .onConflictDoUpdate({
@@ -264,7 +265,7 @@ async function cargar() {
           set: {
             habilitado: true,
             activo: true,
-            precioPorBloque: prod ? null : PRECIO_PROVISORIO_POR_BLOQUE,
+            precioPorBloque: PRECIO_PROVISORIO_POR_BLOQUE,
           },
         });
 
