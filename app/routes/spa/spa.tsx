@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 import { css } from "styled-system/css";
 
 import { LocaleProvider } from "~/lib/locale";
+import { SeleccionProvider } from "~/lib/seleccion-contexto";
 import { obtenerSesion, sesionContext } from "~/lib/sesion";
 
 import type { Route } from "./+types/spa";
@@ -46,9 +47,15 @@ export function HydrateFallback() {
 }
 
 export default function Spa({ loaderData }: Route.ComponentProps) {
+  const usuarioId = loaderData.sesion?.user.id;
   return (
     <LocaleProvider usuario={loaderData.sesion?.user}>
-      <Outlet />
+      <SeleccionProvider
+        key={usuarioId ?? "sin-sesion"}
+        usuarioId={usuarioId}
+      >
+        <Outlet />
+      </SeleccionProvider>
     </LocaleProvider>
   );
 }

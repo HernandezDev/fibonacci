@@ -1,8 +1,9 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import {
   boolean,
   check,
   foreignKey,
+  integer,
   index,
   pgEnum,
   pgTable,
@@ -45,8 +46,10 @@ export const materia = pgTable("materia", {
 // - `activo`: lo decide el profesor. `false` = no la ofrece, aunque podría.
 //   Arranca en `false`: el admin la habilita y el profesor la activa cuando
 //   quiera empezar a darla.
+// - `precioPorBloque`: lo define el profesor. `null` = no se ofrece hasta
+//   configurar una tarifa.
 // Se puede reservar solo si `materia.activo`, `habilitado` y `activo` están en
-// `true`. Quién puede cambiar cada columna lo controla el servidor.
+// `true` y tiene precio. Quién puede cambiar cada columna lo controla el servidor.
 export const profesorMateria = pgTable(
   "profesor_materia",
   {
@@ -58,9 +61,17 @@ export const profesorMateria = pgTable(
       .references(() => materia.id, { onDelete: "restrict" }),
     habilitado: boolean("habilitado").notNull().default(true),
     activo: boolean("activo").notNull().default(false),
+    // Pesos argentinos por bloque. Hasta que se configure, no se puede ofrecer.
+    precioPorBloque: integer("precio_por_bloque"),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.profesorId, t.materiaId] })],
+  (t) => [
+    primaryKey({ columns: [t.profesorId, t.materiaId] }),
+    check(
+      "profesor_materia_precio_positivo",
+      sql`${t.precioPorBloque} is null or ${t.precioPorBloque} > 0`,
+    ),
+  ],
 );
 
 // Condición de "se puede reservar", escrita una sola vez: la usan tanto la
@@ -70,6 +81,7 @@ export const materiaReservable = and(
   eq(materia.activo, true),
   eq(profesorMateria.habilitado, true),
   eq(profesorMateria.activo, true),
+  isNotNull(profesorMateria.precioPorBloque),
 );
 
 // Horario semanal del profesor: cada regla es un turno reservable que se repite
@@ -118,6 +130,9 @@ export const turno = pgTable(
     iniciaEn: timestamp("inicia_en", { withTimezone: true }).notNull(),
     terminaEn: timestamp("termina_en", { withTimezone: true }).notNull(),
     estado: estadoTurno("estado").notNull().default("confirmado"),
+    // Importe acordado al confirmar. Los turnos anteriores a esta columna no
+    // tienen un importe histórico conocido y quedan en null.
+    importe: integer("importe"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -131,5 +146,6 @@ export const turno = pgTable(
     }),
     check("rango_turno_valido", sql`${t.terminaEn} > ${t.iniciaEn}`),
     check("alumno_no_es_profesor", sql`${t.alumnoId} <> ${t.profesorId}`),
+    check("turno_importe_positivo", sql`${t.importe} is null or ${t.importe} > 0`),
   ],
 );
