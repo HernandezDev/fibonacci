@@ -6,7 +6,7 @@ import { authClient } from "~/lib/auth-client";
 import { esFormatoHora, nombreDePais } from "~/shared/regional";
 import { olvidarSesion, sesionContext } from "~/lib/sesion";
 
-import { Avatar } from "./components/Avatar";
+import { Avatar } from "../../components/Avatar";
 import type { Route } from "./+types/perfil";
 
 export function meta() {
