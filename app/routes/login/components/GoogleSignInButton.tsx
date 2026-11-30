@@ -26,11 +26,16 @@ export function GoogleSignInButton() {
   }
 
   return (
-    <div className={css({ mt: "8" })}>
+    <div className={css({ mt: "6" })}>
       <Button
         onClick={signIn}
         disabled={pending}
-        className={css({ display: "inline-flex", gap: "2" })}
+        className={css({
+          display: "flex",
+          w: "full",
+          justifyContent: "center",
+          gap: "2",
+        })}
       >
         <GoogleLogoIcon size={20} weight="bold" />
         Continuar con Google

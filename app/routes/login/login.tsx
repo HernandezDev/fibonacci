@@ -1,6 +1,9 @@
 import { redirect } from "react-router";
 import { css } from "styled-system/css";
 
+import { Card, CardTitulo } from "~/components/Card";
+import { DiagonalDashBackground } from "~/components/DiagonalDashBackground";
+import { Logo } from "~/components/Logo";
 import { sesionContext } from "~/lib/sesion";
 
 import type { Route } from "./+types/login";
@@ -19,24 +22,39 @@ export async function clientLoader({ context }: Route.ClientLoaderArgs) {
 
 export default function Login() {
   return (
-    <main
-      className={css({
-        maxW: "960px",
-        mx: "auto",
-        px: "6",
-        py: "16",
-      })}
-    >
-      <h1
+    <>
+      <DiagonalDashBackground />
+      {/* El fondo es una capa fija con `zIndex: 1` por encima de la página
+          (como en la landing): la card va arriba para que no la cruce. */}
+      <main
         className={css({
-          fontSize: "3xl",
-          fontWeight: "bold",
-          color: "heading",
+          position: "relative",
+          zIndex: "2",
+          minH: "100dvh",
+          display: "grid",
+          placeItems: "center",
+          px: "4",
+          py: "12",
         })}
       >
-        Iniciar sesión
-      </h1>
-      <GoogleSignInButton />
-    </main>
+        <Card tipo="panel" className={css({ w: "full", maxW: "sm", p: "8" })}>
+          {/* `Logo` no recibe `className`: se centra con un contenedor. */}
+          <div className={css({ display: "flex", justifyContent: "center" })}>
+            <Logo size="lg" />
+          </div>
+          <CardTitulo
+            nivel={1}
+            className={css({ mt: "6", fontSize: "2xl", fontWeight: "bold" })}
+          >
+            Iniciar sesión
+          </CardTitulo>
+          <GoogleSignInButton />
+          <p className={css({ mt: "4", textStyle: "detalle" })}>
+            Entrá con tu cuenta de Google para reservar tus clases de
+            matemática.
+          </p>
+        </Card>
+      </main>
+    </>
   );
 }
