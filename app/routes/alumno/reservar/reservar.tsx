@@ -8,11 +8,16 @@ import {
 } from "react-router";
 import type { InferRequestType } from "hono/client";
 import { css } from "styled-system/css";
-import { grid } from "styled-system/patterns";
+import { grid, hstack } from "styled-system/patterns";
 
 import { Avatar } from "~/components/Avatar";
 import { Button } from "~/components/Button";
-import { Card } from "~/components/Card";
+import {
+  Card,
+  CardAcciones,
+  CardHorario,
+  CardTitulo,
+} from "~/components/Card";
 import { api, controlarAcceso, mensajeDeError } from "~/lib/api";
 import { useLocale } from "~/lib/locale";
 import { sesionContext } from "~/lib/sesion";
@@ -222,14 +227,16 @@ export default function Reservar({
                 };
                 const clave = claveDe(reserva);
                 return (
-                  <Card
-                    key={clave}
-                    tipo="turno"
-                    titulo={t.materia.nombre}
-                    subtitulo={t.profesor.nombre}
-                    inicia={t.inicio}
-                    termina={t.fin}
-                    acciones={
+                  <Card key={clave} tipo="turno">
+                    <CardTitulo>{t.materia.nombre}</CardTitulo>
+                    <div className={hstack({ gap: "2" })}>
+                      <Avatar src={t.profesor.imagen} tamaño="chico" />
+                      <p className={css({ textStyle: "detalle" })}>
+                        {t.profesor.nombre}
+                      </p>
+                    </div>
+                    <CardHorario inicia={t.inicio} termina={t.fin} />
+                    <CardAcciones>
                       <Button
                         disabled={navigation.state !== "idle"}
                         onClick={() =>
@@ -241,12 +248,7 @@ export default function Reservar({
                       >
                         {enviada === clave ? "Reservando…" : "Reservar"}
                       </Button>
-                    }
-                  >
-                    <Avatar
-                      src={t.profesor.imagen}
-                      tamaño="chico"
-                    />
+                    </CardAcciones>
                   </Card>
                 );
               })}
