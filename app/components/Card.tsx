@@ -25,6 +25,9 @@ const card = cva({
       },
       // Clase tomada o pasada: solo informa.
       clase: { layerStyle: "superficie.apagada" },
+      // Contenido fijo de una pantalla (por ejemplo, el login): elevada pero
+      // sin reaccionar al mouse, porque la card en sí no se toca.
+      panel: { layerStyle: "superficie.elevada" },
     },
   },
   defaultVariants: { tipo: "turno" },
@@ -48,13 +51,26 @@ export function Card({ tipo, className, children, ...props }: CardProps) {
   );
 }
 
-// Título de la card (por ejemplo, la materia). Fijo en `h3`, así todas las
-// cards tienen el mismo nivel; si una pantalla necesita otro, sumar una prop.
-export function CardTitulo({ children }: { children: ReactNode }) {
+// Título de la card (por ejemplo, la materia). Por defecto `h3`; `nivel` cambia
+// solo la etiqueta (por ejemplo, `h1` si la card es lo principal de la
+// pantalla, como en el login), no el aspecto: ese lo da el `textStyle`, y se
+// ajusta desde afuera con `className`.
+export function CardTitulo({
+  nivel = 3,
+  className,
+  children,
+}: {
+  nivel?: 1 | 2 | 3;
+  className?: string;
+  children: ReactNode;
+}) {
+  const Etiqueta = `h${nivel}` as const;
   return (
-    <h3 className={css({ textStyle: "titulo", color: "heading" })}>
+    <Etiqueta
+      className={cx(css({ textStyle: "titulo", color: "heading" }), className)}
+    >
       {children}
-    </h3>
+    </Etiqueta>
   );
 }
 

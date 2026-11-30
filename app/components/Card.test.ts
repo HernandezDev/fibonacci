@@ -108,11 +108,27 @@ describe("CardHorario", () => {
 });
 
 describe("CardTitulo", () => {
-  it("es un <h3> con el texto (todas las cards, mismo nivel)", () => {
+  it("por defecto es un <h3> con el texto", () => {
     const html = renderToStaticMarkup(
       createElement(CardTitulo, null, "Álgebra"),
     );
     expect(html).toMatch(/^<h3 class="[^"]+">Álgebra<\/h3>$/);
+  });
+
+  it("nivel cambia la etiqueta y no el estilo", () => {
+    const de = (nivel?: 1 | 2 | 3) =>
+      renderToStaticMarkup(createElement(CardTitulo, { nivel, children: "x" }));
+    expect(de(1)).toMatch(/^<h1 class="[^"]+">x<\/h1>$/);
+    expect(de(2)).toMatch(/^<h2 /);
+    const clase = (html: string) => html.match(/class="([^"]*)"/)?.[1];
+    expect(clase(de(1))).toBe(clase(de(3)));
+  });
+
+  it("suma el className de afuera", () => {
+    const html = renderToStaticMarkup(
+      createElement(CardTitulo, { className: "extra", children: "x" }),
+    );
+    expect(html.match(/class="([^"]*)"/)?.[1].split(" ")).toContain("extra");
   });
 });
 

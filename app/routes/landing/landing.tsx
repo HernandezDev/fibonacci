@@ -1,4 +1,4 @@
-import { DiagonalDashBackground } from "./components/Diagonal-dash-background";
+import { DiagonalDashBackground } from "~/components/DiagonalDashBackground";
 import { Header } from "./components/LandingHeader";
 import { seo } from "~/lib/seo";
 
