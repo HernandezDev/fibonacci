@@ -49,10 +49,10 @@ export async function clientLoader({ context }: Route.ClientLoaderArgs) {
     fin: new Date(t.fin),
   }));
 
-  // Las opciones del selector salen de los mismos turnos: todas sus materias,
-  // sin repetir y por nombre. Así no hace falta otro endpoint.
+  // Las opciones del selector salen de los mismos turnos: sus materias, sin
+  // repetir y por nombre. Así no hace falta otro endpoint.
   const porId = new Map<string, Materia>();
-  for (const t of turnos) for (const m of t.materias) porId.set(m.id, m);
+  for (const t of turnos) porId.set(t.materia.id, t.materia);
   const materias = [...porId.values()].sort((a, b) =>
     a.nombre.localeCompare(b.nombre, "es"),
   );
@@ -78,18 +78,17 @@ export default function Reservar({ loaderData }: Route.ComponentProps) {
   // La materia elegida vive en la URL: se puede compartir y sobrevive a una
   // recarga. Se lee acá y no en el loader, porque el loader no corre al
   // cambiarla.
-  // Cada card es un turno de UNA materia: así se agrega al carrito con los
-  // datos de profesor, materia, horario y tarifa. Con "Todas", un turno aparece
-  // una vez por cada materia que da el profesor (maqueta: son muchas cards).
+  // Cada card es un turno de UNA materia (una fila de la API): así se agrega al
+  // carrito con los datos de profesor, materia, horario y tarifa. Con "Todas",
+  // un turno aparece una vez por cada materia que da el profesor (maqueta: son
+  // muchas cards).
   const [params, setParams] = useSearchParams();
   const materiaId = params.get("materia") ?? "";
   const elegida = materias.find((m) => m.id === materiaId);
 
-  const visibles = turnos.flatMap((t) =>
-    t.materias
-      .filter((m) => !materiaId || m.id === materiaId)
-      .map((materia) => ({ ...t, materia })),
-  );
+  const visibles = materiaId
+    ? turnos.filter((t) => t.materia.id === materiaId)
+    : turnos;
 
   function elegir(id: string) {
     setParams(id ? { materia: id } : {}, {

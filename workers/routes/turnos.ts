@@ -44,12 +44,6 @@ function esFalloCheckout(err: unknown): err is FalloCheckout {
   );
 }
 
-type MateriaDisponible = {
-  id: string;
-  nombre: string;
-  precioPorBloque: number;
-};
-
 // En `execute`, Drizzle no convierte las columnas: `timestamptz` llega como
 // texto. Por eso se piden en ISO 8601 (`to_json`) y se normalizan a UTC.
 type FilaDisponible = {
@@ -58,7 +52,9 @@ type FilaDisponible = {
   profesorId: string;
   profesorNombre: string;
   profesorImagen: string | null;
-  materias: MateriaDisponible[];
+  materiaId: string;
+  materiaNombre: string;
+  precioPorBloque: number;
 };
 
 // Si el error es una exclusion constraint (`23P01`), cuál fue; si no,
@@ -89,7 +85,9 @@ export const turnos = new Hono<{ Bindings: Env }>()
   // Turnos libres desde ahora hasta dentro de 7 días, ordenados por hora. Cada
   // regla de disponibilidad se repite cada semana: acá se calcula cada día de
   // la ventana en el calendario del profesor y se pasa a un instante con
-  // `AT TIME ZONE` y su `zona_horaria`. Un turno queda afuera si:
+  // `AT TIME ZONE` y su `zona_horaria`. Cada fila es un turno de UNA materia
+  // (lo que muestra una card): un turno aparece una vez por cada materia
+  // reservable del profesor. Un turno queda afuera si:
   // - el profesor no tiene zona, no tiene el rol `profesor` o está baneado;
   // - no tiene ninguna materia reservable (`materiaReservable`), o ninguna que
   //   coincida con `materiaId` si se filtra;
@@ -113,7 +111,9 @@ export const turnos = new Hono<{ Bindings: Env }>()
           ${user.id} as "profesorId",
           ${user.name} as "profesorNombre",
           ${user.image} as "profesorImagen",
-          ofrece.materias
+          ${materia.id} as "materiaId",
+          ${materia.nombre} as "materiaNombre",
+          ${profesorMateria.precioPorBloque} as "precioPorBloque"
         from ${reglaDisponibilidad}
         join ${user} on ${user.id} = ${reglaDisponibilidad.profesorId}
         -- Los días de la ventana, en el calendario del profesor: 8 días para
@@ -125,27 +125,16 @@ export const turnos = new Hono<{ Bindings: Env }>()
           from generate_series(${hoy}, ${hoy} + 7, interval '1 day') as d
           where extract(isodow from d) = ${reglaDisponibilidad.diaSemana}
         ) as dia
-        -- Las materias que ese profesor ofrece y se pueden reservar.
-        cross join lateral (
-          select json_agg(
-            json_build_object(
-              'id', ${materia.id},
-              'nombre', ${materia.nombre},
-              'precioPorBloque', ${profesorMateria.precioPorBloque}
-            )
-            order by ${materia.nombre}
-          ) as materias
-          from ${profesorMateria}
-          join ${materia} on ${materia.id} = ${profesorMateria.materiaId}
-          where ${profesorMateria.profesorId} = ${reglaDisponibilidad.profesorId}
-            and ${materiaReservable}
-            ${materiaId ? sql`and ${materia.id} = ${materiaId}` : sql``}
-        ) as ofrece
+        -- Una fila por cada materia que ese profesor ofrece y se puede reservar.
+        join ${profesorMateria}
+          on ${profesorMateria.profesorId} = ${reglaDisponibilidad.profesorId}
+        join ${materia} on ${materia.id} = ${profesorMateria.materiaId}
         where ${zona} is not null
+          and ${materiaReservable}
+          ${materiaId ? sql`and ${materia.id} = ${materiaId}` : sql``}
           and ',' || ${user.role} || ',' like '%,profesor,%'
           and ${user.banned} is not true
           and ${user.id} <> ${yo}
-          and ofrece.materias is not null
           and dia.inicio >= now()
           and dia.inicio < now() + interval '7 days'
           and not exists (
@@ -155,7 +144,7 @@ export const turnos = new Hono<{ Bindings: Env }>()
               and tstzrange(${turno.iniciaEn}, ${turno.terminaEn}, '[)')
                 && tstzrange(dia.inicio, dia.fin, '[)')
           )
-        order by dia.inicio, ${user.name}
+        order by dia.inicio, ${user.name}, ${materia.nombre}
       `);
 
       return c.json(
@@ -167,7 +156,11 @@ export const turnos = new Hono<{ Bindings: Env }>()
             nombre: f.profesorNombre,
             imagen: f.profesorImagen,
           },
-          materias: f.materias,
+          materia: {
+            id: f.materiaId,
+            nombre: f.materiaNombre,
+            precioPorBloque: f.precioPorBloque,
+          },
         })),
       );
     },
