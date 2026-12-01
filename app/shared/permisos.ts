@@ -14,6 +14,8 @@ const catalogo = {
   ...defaultStatements,
   materia: ["listar", "crear","editar"],
   // Turnos libres de los profesores, para reservar.
+  usuario: ["listar","editar"],
+  // Muetra los usuarios y sus permisos, para que un admin pueda dar permisos a otros usuarios.
   disponibilidad: ["listar"],
   // Reservar un turno libre para uno mismo.
   turno: ["reservar"],
@@ -29,6 +31,7 @@ export const roles = {
   admin: ac.newRole({
     ...adminAc.statements,
     materia: ["listar", "crear","editar"],
+    usuario: ["listar","editar"],
     disponibilidad: ["listar"],
   }),
   profesor: ac.newRole({}),

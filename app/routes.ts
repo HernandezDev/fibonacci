@@ -31,8 +31,9 @@ export default [
     route("profesor", "routes/rol/rol.tsx", { id: "rol-profesor" }, [
       perfil("profesor"),
     ]),
-    route("admin", "routes/rol/rol.tsx", { id: "rol-admin" }, [
+route("admin", "routes/rol/rol.tsx", { id: "rol-admin" }, [
       route("materias", "routes/admin/materias/materias.tsx"),
+      route("usuarios", "routes/admin/usuarios/usuarios.tsx"),
       perfil("admin"),
     ]),
   ]),
