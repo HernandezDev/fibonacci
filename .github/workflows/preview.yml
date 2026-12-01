@@ -58,11 +58,14 @@ jobs:
         uses: actions/github-script@v7
         env:
           URL: ${{ steps.check.outputs.url }}
+          # Solo con check_run: al abrir el PR, el build de ese commit puede no haber terminado
+          SHA: ${{ github.event.check_run.head_sha }}
         with:
           script: |
             // Un solo comentario por PR: se reconoce por la marca y se actualiza
             const marca = "<!-- preview-online -->";
-            const body = `${marca}\n🔗 **Preview de la rama:** ${process.env.URL}`;
+            const commit = process.env.SHA ? ` (commit \`${process.env.SHA.slice(0, 7)}\`)` : "";
+            const body = `${marca}\n🔗 **Preview de la rama:** ${process.env.URL}${commit}`;
 
             const comentarios = await github.paginate(github.rest.issues.listComments, {
               ...context.repo,
