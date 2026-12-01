@@ -12,7 +12,7 @@ import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 // del plugin sobre usuarios y sesiones (en inglés); las nuestras, en español.
 const catalogo = {
   ...defaultStatements,
-  materia: ["listar", "crear"],
+  materia: ["listar", "crear","editar"],
   // Turnos libres de los profesores, para reservar.
   disponibilidad: ["listar"],
   // Reservar un turno libre para uno mismo.
@@ -28,7 +28,7 @@ export const ac = createAccessControl(catalogo);
 export const roles = {
   admin: ac.newRole({
     ...adminAc.statements,
-    materia: ["listar", "crear"],
+    materia: ["listar", "crear","editar"],
     disponibilidad: ["listar"],
   }),
   profesor: ac.newRole({}),
