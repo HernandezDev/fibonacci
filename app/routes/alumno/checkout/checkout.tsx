@@ -21,6 +21,7 @@ import { api, controlarAcceso } from "~/lib/api";
 import { formatearPrecio } from "~/lib/precios";
 import { useSeleccion } from "~/lib/seleccion-contexto";
 import { sesionContext } from "~/lib/sesion";
+import { loginPara } from "~/lib/volver";
 
 import type { Route } from "./+types/checkout";
 
@@ -30,8 +31,8 @@ export function meta() {
 
 type CheckoutRequest = InferRequestType<typeof api.turnos.checkout.$post>["json"];
 
-export async function clientLoader({ context }: Route.ClientLoaderArgs) {
-  if (!context.get(sesionContext)) throw redirect("/login");
+export async function clientLoader({ context, request }: Route.ClientLoaderArgs) {
+  if (!context.get(sesionContext)) throw redirect(loginPara(request.url));
   return null;
 }
 

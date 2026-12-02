@@ -13,7 +13,9 @@ const LINKS = [
 ];
 const SECTIONS = LINKS.map((link) => link.id);
 
-const RESERVAR_LINK = "/home";
+// Directo a reservar: sin sesión, el panel manda a `/login?volver=...` y
+// después de entrar con Google se vuelve acá (no a la Agenda).
+const RESERVAR_LINK = "/alumno/reservar";
 
 const header = css({
   position: "fixed",

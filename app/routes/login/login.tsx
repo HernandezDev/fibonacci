@@ -5,6 +5,7 @@ import { Card, CardTitulo } from "~/components/Card";
 import { DiagonalDashBackground } from "~/components/DiagonalDashBackground";
 import { Logo } from "~/components/Logo";
 import { sesionContext } from "~/lib/sesion";
+import { rutaDeVuelta } from "~/lib/volver";
 
 import type { Route } from "./+types/login";
 import { GoogleSignInButton } from "./components/GoogleSignInButton";
@@ -13,14 +14,18 @@ export function meta() {
   return [{ title: "Iniciar sesión — Instituto Fibonacci" }];
 }
 
-// Con sesión iniciada no hay nada que hacer acá: `/home` elige el panel. La
-// sesión la cargó el layout `spa.tsx`.
-export async function clientLoader({ context }: Route.ClientLoaderArgs) {
-  if (context.get(sesionContext)) throw redirect("/home");
-  return null;
+// A dónde ir después de entrar: la ruta de `?volver=` (la que pidió sesión,
+// por ejemplo `/alumno/reservar` desde la landing) o, si no hay, `/home`, que
+// elige el panel. Con sesión ya iniciada se va directo. La sesión la cargó el
+// layout `spa.tsx`.
+export async function clientLoader({ context, request }: Route.ClientLoaderArgs) {
+  const volver = new URL(request.url).searchParams.get("volver");
+  const destino = rutaDeVuelta(volver) ?? "/home";
+  if (context.get(sesionContext)) throw redirect(destino);
+  return { destino };
 }
 
-export default function Login() {
+export default function Login({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <DiagonalDashBackground />
@@ -48,7 +53,7 @@ export default function Login() {
           >
             Iniciar sesión
           </CardTitulo>
-          <GoogleSignInButton />
+          <GoogleSignInButton callbackURL={loaderData.destino} />
           <p className={css({ mt: "4", textStyle: "detalle" })}>
             Entrá con tu cuenta de Google para reservar tus clases de
             matemática.

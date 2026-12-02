@@ -20,6 +20,7 @@ import { formatearPrecio } from "~/lib/precios";
 import { useSeleccion } from "~/lib/seleccion-contexto";
 import type { TurnoSeleccionado } from "~/lib/seleccion";
 import { sesionContext } from "~/lib/sesion";
+import { loginPara } from "~/lib/volver";
 
 import type { Route } from "./+types/reservar";
 import { BotonElegirTurno } from "./components/BotonElegirTurno";
@@ -34,8 +35,8 @@ type Materia = { id: string; nombre: string; precioPorBloque: number };
 // el filtro por materia se aplica acá, en el cliente (son pocos datos). Sin
 // sesión, a `/login`; sin el permiso `disponibilidad: listar`, la API responde
 // 403 y `controlarAcceso` manda a `/home`.
-export async function clientLoader({ context }: Route.ClientLoaderArgs) {
-  if (!context.get(sesionContext)) throw redirect("/login");
+export async function clientLoader({ context, request }: Route.ClientLoaderArgs) {
+  if (!context.get(sesionContext)) throw redirect(loginPara(request.url));
 
   const res = await api.turnos.disponibles.$get({ query: {} });
   controlarAcceso(res);

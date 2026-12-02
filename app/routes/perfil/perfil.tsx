@@ -5,6 +5,7 @@ import { Button } from "~/components/Button";
 import { authClient } from "~/lib/auth-client";
 import { esFormatoHora, nombreDePais } from "~/shared/regional";
 import { olvidarSesion, sesionContext } from "~/lib/sesion";
+import { loginPara } from "~/lib/volver";
 
 import { Avatar } from "~/components/Avatar";
 import type { Route } from "./+types/perfil";
@@ -61,9 +62,9 @@ const FORMATOS = [
 
 // La misma vista para alumno y profesor. Sin sesión, a `/login`. La sesión la
 // cargó el layout `spa.tsx`.
-export async function clientLoader({ context }: Route.ClientLoaderArgs) {
+export async function clientLoader({ context, request }: Route.ClientLoaderArgs) {
   const sesion = context.get(sesionContext);
-  if (!sesion) throw redirect("/login");
+  if (!sesion) throw redirect(loginPara(request.url));
   const { name, email, image, pais, formatoHora, zonaHoraria } = sesion.user;
   return {
     name,

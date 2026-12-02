@@ -7,6 +7,7 @@ import { Button } from "~/components/Button";
 import { Drawer } from "~/components/Drawer";
 import { useSeleccion } from "~/lib/seleccion-contexto";
 import { cerrarSesion, sesionContext } from "~/lib/sesion";
+import { loginPara } from "~/lib/volver";
 import { esRol, rolesDe, type Rol } from "~/shared/permisos";
 
 import type { Route } from "./+types/rol";
@@ -20,7 +21,8 @@ import { seccionesPara } from "./secciones";
 // mostrar: la API igual verifica la sesión y el rol en cada llamada.
 export function clientLoader({ context, request }: Route.ClientLoaderArgs) {
   const sesion = context.get(sesionContext);
-  if (!sesion) throw redirect("/login");
+  // Sin sesión, al login recordando a dónde se quería ir.
+  if (!sesion) throw redirect(loginPara(request.url));
 
   // Un panel de un rol que el usuario no tiene: `/home` elige uno que sí.
   const roles = rolesDe(sesion.user.role);
