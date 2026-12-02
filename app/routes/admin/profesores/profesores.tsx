@@ -2,7 +2,7 @@ import type { InferRequestType } from "hono/client";
 import { useEffect, useRef } from "react";
 import { data, Link, useSearchParams } from "react-router";
 import { css } from "styled-system/css";
-import { hstack, vstack } from "styled-system/patterns";
+import { grid, hstack, vstack } from "styled-system/patterns";
 
 import { Avatar } from "~/components/Avatar";
 import { Card, CardTitulo } from "~/components/Card";
@@ -157,11 +157,14 @@ export default function Profesores({ loaderData }: Route.ComponentProps) {
           )}
 
           {elegido && (
-            <Card tipo="panel" className={css({ mt: "6" })}>
+            <section className={css({ mt: "8" })}>
+              {/* Ficha del profesor: encabezado de las dos cards, porque es de ambas. */}
               <div className={hstack({ gap: "3" })}>
                 <Avatar src={elegido.imagen} tamaño="grande" />
                 <div>
-                  <CardTitulo nivel={2}>{elegido.nombre}</CardTitulo>
+                  <h2 className={css({ textStyle: "titulo", color: "heading" })}>
+                    {elegido.nombre}
+                  </h2>
                   <p className={css({ textStyle: "detalle" })}>
                     {elegido.email}
                     {elegido.suspendido && " · suspendido"}
@@ -175,11 +178,13 @@ export default function Profesores({ loaderData }: Route.ComponentProps) {
                 </p>
               ) : (
                 materias && (
-                  <>
-                    <section className={css({ mt: "6" })}>
-                      <h3 className={css({ textStyle: "titulo", color: "heading" })}>
-                        Materias que puede dar
-                      </h3>
+                  // Lo que tiene y lo que se le puede agregar, en dos cards: una
+                  // debajo de la otra en el celular (primero lo que tiene, que es
+                  // lo que se revisa) y lado a lado desde `md`. Cada una mide lo
+                  // que su contenido (`alignItems: start`), sin estirarse.
+                  <div className={grid({ mt: "6", columns: { base: 1, md: 2 }, gap: "4", alignItems: "start" })}>
+                    <Card tipo="panel">
+                      <CardTitulo>Materias que puede dar</CardTitulo>
                       {materias.habilitadas.length === 0 ? (
                         <p className={css({ mt: "2", textStyle: "detalle" })}>
                           Todavía no puede dar ninguna materia.
@@ -197,12 +202,10 @@ export default function Profesores({ loaderData }: Route.ComponentProps) {
                           ))}
                         </ul>
                       )}
-                    </section>
+                    </Card>
 
-                    <section className={css({ mt: "6" })}>
-                      <h3 className={css({ textStyle: "titulo", color: "heading" })}>
-                        Agregar materia
-                      </h3>
+                    <Card tipo="panel">
+                      <CardTitulo>Agregar materia</CardTitulo>
                       <div role="search" className={css({ mt: "2" })}>
                         <CampoTexto
                           ref={buscador}
@@ -212,7 +215,6 @@ export default function Profesores({ loaderData }: Route.ComponentProps) {
                           placeholder="Por ejemplo, álgebra"
                           autoComplete="off"
                           onChange={(e) => alEscribir(e.target.value)}
-                          className={css({ maxW: "sm" })}
                         />
                       </div>
                       {materias.disponibles.materias.length === 0 ? (
@@ -239,11 +241,11 @@ export default function Profesores({ loaderData }: Route.ComponentProps) {
                           Ver más
                         </Link>
                       )}
-                    </section>
-                  </>
+                    </Card>
+                  </div>
                 )
               )}
-            </Card>
+            </section>
           )}
         </>
       )}
