@@ -20,6 +20,9 @@ const catalogo = {
   // Ver los propios turnos que todavía no terminaron, como alumno o como
   // profesor (una persona puede tener los dos roles).
   agenda: ["alumno"],
+  // Ver los profesores y decidir qué materias puede dar cada uno (crea la fila
+  // de `profesor_materia` o cambia `habilitado`).
+  profesor: ["listar", "habilitarMateria"],
 } as const;
 
 export const ac = createAccessControl(catalogo);
@@ -30,6 +33,7 @@ export const roles = {
     ...adminAc.statements,
     materia: ["listar", "crear","editar"],
     disponibilidad: ["listar"],
+    profesor: ["listar", "habilitarMateria"],
   }),
   profesor: ac.newRole({}),
   alumno: ac.newRole({
