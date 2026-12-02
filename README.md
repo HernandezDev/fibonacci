@@ -1,78 +1,83 @@
-# Welcome to React Router!
+# Proyecto Fibonacci
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Documentación de React Router: <https://reactrouter.com/>
 
-## Features
+## Primeros pasos
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 📖 [React Router docs](https://reactrouter.com/)
+### Instalación
 
-## Getting Started
-
-### Installation
-
-Install the dependencies:
+Instalá las dependencias:
 
 ```bash
 npm install
 ```
 
-### Development
+### Desarrollo
 
-Start the development server with HMR:
+Levantá el servidor de desarrollo, con recarga en caliente (HMR):
 
 ```bash
 npm run dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+La aplicación queda disponible en `http://localhost:5173`.
 
-## Previewing the Production Build
+## Scripts de base de datos
 
-Preview the production build locally:
+Neon tiene dos ramas: `dev` (desarrollo y pruebas) y `production` (la que usa la app publicada). Cada script elige la rama según la variable de `.env` que lee:
 
-```bash
-npm run preview
-```
+- `DATABASE_URL`: la rama `dev`. La usan los scripts **sin** `:prod`.
+- `PROD_DATABASE_URL`: la cadena **directa** de la rama `production` (sin `-pooler`). La usan los scripts `:prod`.
 
-## Building for Production
+Los scripts `:prod` muestran el host de la base (nunca el usuario ni la contraseña) y preguntan `¿Confirmar? (s/N)`. Solo sigue con `s`; Enter o cualquier otra cosa cancela sin tocar nada. Sin una terminal interactiva (por ejemplo, en CI) se cancelan solos.
 
-Create a production build:
+### `npm run db:migrate:prod`
 
-```bash
-npm run build
-```
+Aplica en **producción** las migraciones de `drizzle/` que todavía no tiene. Es el equivalente de `npm run db:migrate` (que migra `dev`) para la rama `production`.
 
-## Deployment
+Correrlo solo cuando hay que desplegar un cambio de esquema, siempre en este orden:
 
-Deployment is done using the Wrangler CLI.
+1. `npm run db:generate` (crea la migración a partir de `workers/db/`).
+2. `npm run db:migrate` (la aplica en `dev`) y probar.
+3. Commitear `drizzle/` completo, `drizzle/meta` incluida.
+4. `npm run db:migrate:prod`.
+5. Recién después, desplegar el código.
 
-To build and deploy directly to production:
+Entre el paso 4 y el 5 la app publicada todavía corre el código viejo contra el esquema nuevo, así que los cambios tienen que ser compatibles hacia atrás: primero agregar y, en otro cambio posterior, borrar. Nunca usar `drizzle-kit push`.
 
-```sh
-npm run deploy
-```
+El script no comprueba que `PROD_DATABASE_URL` sea de verdad la rama `production`: revisá el host que muestra antes de confirmar.
 
-To deploy a preview URL:
+### `npm run db:seed`
 
-```sh
-npx wrangler versions upload
-```
+Carga en `dev` la oferta académica de prueba (`scripts/seed.ts`):
 
-You can then promote a version to production after verification or roll it out progressively.
+- Las materias de la lista del script.
+- Profesores de prueba, con emails `@profesores.fibonacci.invalid`. Ese dominio no existe, así que nadie puede iniciar sesión con esas cuentas: solo aparecen como oferta.
+- Qué materias da cada profesor (habilitadas, activas y con un precio provisorio).
+- Sus horarios semanales (reglas de disponibilidad), en la zona horaria de Buenos Aires.
 
-```sh
-npx wrangler versions deploy
-```
+No crea alumnos ni turnos: esos se crean desde la app. Se puede correr las veces que haga falta: busca las materias y los profesores por nombre y email en vez de duplicarlos, y vuelve a crear las reglas de esos profesores.
 
-## Styling
+Sirve para tener turnos para reservar sin cargar todo a mano desde el panel. Si `DATABASE_URL` es igual a `PROD_DATABASE_URL`, el script se niega a correr, para no cargar datos en producción por error.
+
+### `npm run db:seed:prod`
+
+Lo mismo que `db:seed`, pero en **producción** y con confirmación. Útil mientras no haya profesores reales, para que la app publicada muestre turnos. Antes de lanzar con usuarios reales, sacar los datos de prueba con `db:seed:limpiar:prod`.
+
+### `npm run db:seed:limpiar`
+
+Lo contrario de `db:seed`, en `dev`. Borra:
+
+- Los turnos de los profesores de prueba (también son de prueba).
+- Los profesores de prueba y, con ellos, qué materias daban y sus horarios.
+- Las materias de la lista del seed que hayan quedado sin profesores ni turnos.
+
+No toca alumnos ni las materias que se cargaron desde el panel de administración.
+
+### `npm run db:seed:limpiar:prod`
+
+Lo mismo que `db:seed:limpiar`, pero en **producción** y con confirmación. Es el paso para dejar producción sin datos de prueba antes del lanzamiento.
+
+## Estilos
 
 El estilo se resuelve con Panda CSS (ver `CLAUDE.md`).
-
----
-
-Built with ❤️ using React Router.
