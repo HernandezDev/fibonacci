@@ -20,18 +20,20 @@ const button = cva({
     shadow: "md",
     transitionProperty: "colors",
     transitionDuration: "150ms",
+    _disabled: { opacity: 0.5, cursor: "default", shadow: "none" },
   },
+
   variants: {
     variant: {
       primary: {
         bg: "primary",
         color: "primary.text",
-        _hover: { bg: "primary/90" },
+        "&:hover:not(:disabled)": { bg: "primary/90" },
       },
       secondary: {
         bg: "secondary",
         color: "secondary.text",
-        _hover: { bg: "secondary/90" },
+        "&:hover:not(:disabled)": { bg: "secondary/90" },
       },
       // Botón de solo ícono (menú, cerrar): sin fondo ni sombra, padding chico
       // y un fondo suave al pasar el mouse. Usa las MISMAS propiedades que
@@ -44,7 +46,7 @@ const button = cva({
         bg: "transparent",
         color: "inherit",
         cursor: "pointer",
-        _hover: { bg: "bg.muted" },
+        "&:hover:not(:disabled)": { bg: "bg.muted" },
       },
     },
   },
