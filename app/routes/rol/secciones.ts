@@ -17,6 +17,7 @@ const SECCIONES_POR_ROL: Record<Rol, DrawerSection[]> = {
   admin: [
     { label: "Materias", to: "/admin/materias" },
     { label: "Profesores", to: "/admin/profesores" },
+    { label: "Usuarios", to: "/admin/usuarios" },
   ],
 };
 
