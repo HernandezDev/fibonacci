@@ -11,9 +11,11 @@ import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 // Catálogo: qué acciones existen sobre cada recurso. `defaultStatements` son las
 // del plugin sobre usuarios y sesiones (en inglés); las nuestras, en español.
 const catalogo = {
+  // Incluye `user: ["list", "set-role", ...]`: los usa `/admin/usuarios` para
+  // mostrar los usuarios con sus roles y que el admin les cambie el rol.
   ...defaultStatements,
   materia: ["listar", "crear","editar"],
-  // Muetra los usuarios y sus permisos, para que un admin pueda dar permisos a otros usuarios.
+  // Turnos libres de los profesores, para reservar.
   disponibilidad: ["listar"],
   // Reservar un turno libre para uno mismo.
   turno: ["reservar"],
