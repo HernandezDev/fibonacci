@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { conDatosRegionales, handleAuth } from "./auth";
 import { withDb } from "./pg-client";
 import { materias } from "./routes/materias";
+import { profesores } from "./routes/profesores";
 import { turnos } from "./routes/turnos";
 import { usuarios } from "./routes/usuarios";
 
@@ -23,6 +24,7 @@ const app = new Hono<{ Bindings: Env }>()
     ),
   )
   .route("/materias", materias)
+  .route("/profesores", profesores)
   .route("/turnos", turnos)
   .route("/usuarios", usuarios)
   .notFound((c) => c.json({ error: "No encontrado" }, 404));

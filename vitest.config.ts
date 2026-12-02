@@ -15,6 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: "node", // sin navegador simulado: los componentes se prueban renderizándolos a texto HTML
-    include: ["app/**/*.test.{ts,tsx}"], // las pruebas viven junto a lo que prueban: algo.ts → algo.test.ts
+    // Las pruebas viven junto a lo que prueban (algo.ts → algo.test.ts), en la
+    // app y en el Worker.
+    include: ["app/**/*.test.{ts,tsx}", "workers/**/*.test.ts"],
   },
 });
