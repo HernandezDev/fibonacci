@@ -4,11 +4,11 @@ import { cx, sva } from "styled-system/css";
 // Campo de formulario: etiqueta, control y error. Lo común a todos los campos
 // (la etiqueta asociada al control, el error enlazado con `aria-describedby`,
 // el foco y el estado deshabilitado) está en la base de la receta; cada tipo
-// suma lo suyo en una variante, sin deshacer nada de la base:
-// - `caja` (select, y más adelante input de texto): etiqueta arriba y el
-//   control en una caja con borde.
-// - `casilla`: el cuadradito y la etiqueta en la misma fila, sin caja.
-// Un componente por elemento sobre la misma receta, como `Button` y
+// suma lo suyo en una variante, sin deshacer nada de la base. Hoy hay una:
+// - `caja` (select e input de texto): etiqueta arriba y el control en una caja
+//   con borde.
+// Un tipo de control sin caja (por ejemplo, una casilla en línea) sería otra
+// variante. Un componente por elemento sobre la misma receta, como `Button` y
 // `ButtonLink`. Por ahora solo lo usa esta vista; cuando lo use otra, se mueve
 // a `app/components/`.
 const campo = sva({
@@ -37,22 +37,9 @@ const campo = sva({
           _invalid: { borderColor: "danger" },
         },
       },
-      casilla: {
-        raiz: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: "2" },
-        etiqueta: { cursor: "pointer", _disabled: { cursor: "default" } },
-        control: {
-          w: "4",
-          h: "4",
-          accentColor: "primary",
-          cursor: "pointer",
-          _disabled: { cursor: "default" },
-          _invalid: { outline: "2px solid", outlineColor: "danger", outlineOffset: "2px" },
-        },
-        // El error ocupa su propia fila, debajo de la casilla y su etiqueta.
-        error: { w: "full" },
-      },
     },
   },
+  defaultVariants: { tipo: "caja" },
 });
 
 // Lo que tienen todos los campos. La etiqueta es obligatoria: un campo sin
@@ -101,21 +88,23 @@ export function CampoSelect({
   );
 }
 
-export function CampoCasilla({
+// `ref` pasa con el resto de las props (React 19): sirve para leer o cambiar
+// el valor de un campo no controlado.
+export function CampoTexto({
   etiqueta,
   error,
   className,
   id,
   ...props
-}: Comunes & Omit<ComponentProps<"input">, "className" | "type">) {
+}: Comunes & Omit<ComponentProps<"input">, "className">) {
   const { idControl, idError, aria } = useIds(id, error);
-  const c = campo({ tipo: "casilla" });
+  const c = campo({ tipo: "caja" });
   return (
     <div className={cx(c.raiz, className)}>
-      <input type="checkbox" id={idControl} {...aria} className={c.control} {...props} />
       <label htmlFor={idControl} data-disabled={props.disabled || undefined} className={c.etiqueta}>
         {etiqueta}
       </label>
+      <input id={idControl} {...aria} className={c.control} {...props} />
       {error && (
         <p id={idError} role="alert" className={c.error}>
           {error}

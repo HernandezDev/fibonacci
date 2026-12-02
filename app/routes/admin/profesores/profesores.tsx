@@ -1,5 +1,6 @@
 import type { InferRequestType } from "hono/client";
-import { data, useSearchParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { data, Link, useSearchParams } from "react-router";
 import { css } from "styled-system/css";
 import { hstack, vstack } from "styled-system/patterns";
 
@@ -8,8 +9,8 @@ import { Card, CardTitulo } from "~/components/Card";
 import { api, controlarAcceso, mensajeDeError } from "~/lib/api";
 
 import type { Route } from "./+types/profesores";
-import { CampoSelect } from "./components/Campo";
-import { MateriaHabilitada } from "./components/MateriaHabilitada";
+import { CampoSelect, CampoTexto } from "./components/Campo";
+import { FilaMateria } from "./components/FilaMateria";
 
 export function meta() {
   return [{ title: "Profesores — Instituto Fibonacci" }];
@@ -19,15 +20,27 @@ type HabilitarRequest = InferRequestType<
   typeof api.profesores.materias.$post
 >["json"];
 
-// El profesor elegido va en la URL (`?profesor=<id>`): se comparte y sobrevive
-// a una recarga. Se piden en paralelo los profesores y, si hay uno elegido, el
-// catálogo con lo que puede dar. La API decide el acceso (`controlarAcceso`).
+// Todo el estado de la pantalla va en la URL, así se comparte y sobrevive a
+// una recarga: `?profesor=<id>` (el elegido), `buscar` (el texto del buscador)
+// y `despues` (el cursor de la página de materias para agregar). Se piden en
+// paralelo los profesores y, si hay uno elegido, sus materias y las que se le
+// pueden agregar. La API decide el acceso (`controlarAcceso`).
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
-  const profesorId = new URL(request.url).searchParams.get("profesor") ?? "";
-  const [resProfesores, resMaterias] = await Promise.all([
+  const params = new URL(request.url).searchParams;
+  const profesorId = params.get("profesor") ?? "";
+  const q = params.get("buscar") ?? "";
+  const despues = params.get("despues") ?? undefined;
+
+  const [resProfesores, resHabilitadas, resDisponibles] = await Promise.all([
     api.profesores.$get(),
     profesorId
       ? api.profesores[":id"].materias.$get({ param: { id: profesorId } })
+      : null,
+    profesorId
+      ? api.profesores[":id"].materias.disponibles.$get({
+          param: { id: profesorId },
+          query: { q, despues },
+        })
       : null,
   ]);
 
@@ -38,18 +51,28 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     });
   }
   const profesores = await resProfesores.json();
-
-  if (!resMaterias) return { profesores, profesorId, materias: null, error: null };
-  controlarAcceso(resMaterias);
-  if (!resMaterias.ok) {
-    return { profesores, profesorId, materias: null, error: await mensajeDeError(resMaterias) };
+  if (!resHabilitadas || !resDisponibles) {
+    return { profesores, profesorId, materias: null, error: null };
   }
-  return { profesores, profesorId, materias: await resMaterias.json(), error: null };
+
+  controlarAcceso(resHabilitadas);
+  controlarAcceso(resDisponibles);
+  if (!resHabilitadas.ok) {
+    return { profesores, profesorId, materias: null, error: await mensajeDeError(resHabilitadas) };
+  }
+  if (!resDisponibles.ok) {
+    return { profesores, profesorId, materias: null, error: await mensajeDeError(resDisponibles) };
+  }
+  const materias = {
+    habilitadas: await resHabilitadas.json(),
+    disponibles: await resDisponibles.json(),
+  };
+  return { profesores, profesorId, materias, error: null };
 }
 
-// Habilitar o deshabilitar una materia. La envía cada casilla con su
-// `useFetcher` (`MateriaHabilitada`); después React Router vuelve a correr el
-// loader y la casilla muestra lo que quedó guardado.
+// Agregar o quitar una materia. La envía cada fila con su `useFetcher`
+// (`FilaMateria`); después React Router vuelve a correr el loader y la materia
+// aparece en la otra lista.
 export async function clientAction({ request }: Route.ClientActionArgs) {
   const json: HabilitarRequest = await request.json();
   const res = await api.profesores.materias.$post({ json });
@@ -60,11 +83,44 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 
 export default function Profesores({ loaderData }: Route.ComponentProps) {
   const { profesores, profesorId, materias, error } = loaderData;
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const elegido = profesores.find((p) => p.id === profesorId);
+  const buscar = params.get("buscar") ?? "";
+  const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const buscador = useRef<HTMLInputElement>(null);
 
+  // Si la URL cambia desde afuera (volver atrás, otro profesor), el buscador la
+  // sigue; mientras se escribe no, para no pisar lo que se está tipeando.
+  useEffect(() => {
+    if (buscador.current && document.activeElement !== buscador.current) {
+      buscador.current.value = buscar;
+    }
+  }, [buscar]);
+
+  // Otro profesor: la búsqueda y la página arrancan de cero.
   function elegir(id: string) {
     setParams(id ? { profesor: id } : {}, { replace: true, preventScrollReset: true });
+  }
+
+  // 300 ms sin escribir: un pedido por búsqueda, no por tecla. `replace` no
+  // llena el historial, y una búsqueda nueva vuelve a la primera página.
+  function alEscribir(texto: string) {
+    clearTimeout(temporizador.current);
+    temporizador.current = setTimeout(() => {
+      const nuevos = new URLSearchParams(params);
+      if (texto.trim()) nuevos.set("buscar", texto);
+      else nuevos.delete("buscar");
+      nuevos.delete("despues");
+      setParams(nuevos, { replace: true, preventScrollReset: true });
+    }, 300);
+  }
+
+  // La página siguiente de materias para agregar (con el mismo profesor y la
+  // misma búsqueda). Es un enlace normal: el botón Atrás vuelve a la anterior.
+  function enlaceSiguiente(cursor: string) {
+    const nuevos = new URLSearchParams(params);
+    nuevos.set("despues", cursor);
+    return `?${nuevos}`;
   }
 
   return (
@@ -117,22 +173,74 @@ export default function Profesores({ loaderData }: Route.ComponentProps) {
                 <p role="alert" className={css({ mt: "4", color: "danger" })}>
                   {error}
                 </p>
-              ) : materias && materias.length === 0 ? (
-                <p className={css({ mt: "4" })}>Todavía no hay materias en el catálogo.</p>
               ) : (
                 materias && (
-                  <fieldset className={css({ mt: "4" })}>
-                    <legend className={css({ textStyle: "titulo", color: "heading" })}>
-                      Materias que puede dar
-                    </legend>
-                    <ul className={vstack({ mt: "2", gap: "2", alignItems: "stretch" })}>
-                      {materias.map((m) => (
-                        <li key={m.id}>
-                          <MateriaHabilitada profesorId={elegido.id} materia={m} />
-                        </li>
-                      ))}
-                    </ul>
-                  </fieldset>
+                  <>
+                    <section className={css({ mt: "6" })}>
+                      <h3 className={css({ textStyle: "titulo", color: "heading" })}>
+                        Materias que puede dar
+                      </h3>
+                      {materias.habilitadas.length === 0 ? (
+                        <p className={css({ mt: "2", textStyle: "detalle" })}>
+                          Todavía no puede dar ninguna materia.
+                        </p>
+                      ) : (
+                        <ul className={vstack({ mt: "2", gap: "1", alignItems: "stretch" })}>
+                          {materias.habilitadas.map((m) => (
+                            <li key={m.id}>
+                              <FilaMateria profesorId={elegido.id} materia={m} accion="quitar">
+                                {!m.activa && (
+                                  <span className={css({ ml: "2", textStyle: "detalle" })}>inactiva</span>
+                                )}
+                              </FilaMateria>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+
+                    <section className={css({ mt: "6" })}>
+                      <h3 className={css({ textStyle: "titulo", color: "heading" })}>
+                        Agregar materia
+                      </h3>
+                      <div role="search" className={css({ mt: "2" })}>
+                        <CampoTexto
+                          ref={buscador}
+                          type="search"
+                          etiqueta="Buscar materia"
+                          defaultValue={buscar}
+                          placeholder="Por ejemplo, álgebra"
+                          autoComplete="off"
+                          onChange={(e) => alEscribir(e.target.value)}
+                          className={css({ maxW: "sm" })}
+                        />
+                      </div>
+                      {materias.disponibles.materias.length === 0 ? (
+                        <p className={css({ mt: "3", textStyle: "detalle" })}>
+                          {buscar
+                            ? `No hay materias para agregar que contengan «${buscar}».`
+                            : "Ya puede dar todas las materias activas del catálogo."}
+                        </p>
+                      ) : (
+                        <ul className={vstack({ mt: "3", gap: "1", alignItems: "stretch" })}>
+                          {materias.disponibles.materias.map((m) => (
+                            <li key={m.id}>
+                              <FilaMateria profesorId={elegido.id} materia={m} accion="agregar" />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {materias.disponibles.siguiente && (
+                        <Link
+                          to={enlaceSiguiente(materias.disponibles.siguiente)}
+                          preventScrollReset
+                          className={css({ display: "inline-block", mt: "3", textDecoration: "underline" })}
+                        >
+                          Ver más
+                        </Link>
+                      )}
+                    </section>
+                  </>
                 )
               )}
             </Card>

@@ -1,11 +1,16 @@
-import { and, asc, DrizzleQueryError, eq, sql } from "drizzle-orm";
+import { and, asc, DrizzleQueryError, eq, ilike, notExists, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
+import { contiene } from "../busqueda";
 import { materia, profesorMateria, user } from "../db";
 import type { Db } from "../pg-client";
 import { conSesion } from "../sesion";
 import { validar } from "../validaciones/campos";
+import { buscarMateriasDisponibles } from "../validaciones/profesores";
 import { habilitarMateria, idParam } from "../validaciones/turnos";
+
+// Materias por página en el buscador para agregar.
+const POR_PAGINA = 10;
 
 // Tiene el rol `profesor`. Los roles se guardan separados por comas
 // ("admin,profesor"): se rodean de comas para no confundir un rol con parte de
@@ -49,8 +54,9 @@ export const profesores = new Hono<{ Bindings: Env }>()
       .orderBy(asc(user.name));
     return c.json(filas.map((f) => ({ ...f, suspendido: f.suspendido === true })));
   })
-  // Todo el catálogo (también las materias inactivas) y, de cada materia, si
-  // este profesor puede darla. Sin fila en `profesor_materia`, no puede.
+  // Las materias que este profesor puede dar (`habilitado`), también las
+  // inactivas del catálogo, para poder quitarlas. Es una lista corta: lo que el
+  // admin le habilitó a una persona, no el catálogo entero.
   .get(
     "/:id/materias",
     conSesion({ profesor: ["listar"] }),
@@ -63,24 +69,79 @@ export const profesores = new Hono<{ Bindings: Env }>()
       }
 
       const filas = await db
-        .select({
-          id: materia.id,
-          nombre: materia.nombre,
-          activa: materia.activo,
-          habilitada: profesorMateria.habilitado,
-        })
-        .from(materia)
-        .leftJoin(
-          profesorMateria,
+        .select({ id: materia.id, nombre: materia.nombre, activa: materia.activo })
+        .from(profesorMateria)
+        .innerJoin(materia, eq(materia.id, profesorMateria.materiaId))
+        .where(
           and(
-            eq(profesorMateria.materiaId, materia.id),
             eq(profesorMateria.profesorId, id),
+            eq(profesorMateria.habilitado, true),
           ),
         )
-        .orderBy(asc(materia.nombre));
-      return c.json(
-        filas.map((f) => ({ ...f, habilitada: f.habilitada === true })),
-      );
+        .orderBy(asc(materia.nombre), asc(materia.id));
+      return c.json(filas);
+    },
+  )
+  // Las materias que se le pueden agregar: activas en el catálogo y que este
+  // profesor todavía no puede dar (sin fila o con `habilitado = false`). El
+  // catálogo puede crecer sin límite, así que va paginado y con búsqueda:
+  // - `q`: el nombre contiene ese texto (sin distinguir mayúsculas; las tildes
+  //   sí cuentan hasta que exista `unaccent`).
+  // - `despues`: el id de la última materia de la página anterior. Se sigue
+  //   desde su `(nombre, id)`, el mismo orden del `order by`, así una materia
+  //   que se agrega o se quita mientras tanto no corre las páginas.
+  .get(
+    "/:id/materias/disponibles",
+    conSesion({ profesor: ["listar"] }),
+    validar("param", idParam),
+    validar("query", buscarMateriasDisponibles),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { q, despues } = c.req.valid("query");
+      const db = c.var.db;
+      if (!(await existeProfesor(db, id))) {
+        return c.json({ error: "Profesor no encontrado" }, 404);
+      }
+
+      const filas = await db
+        .select({ id: materia.id, nombre: materia.nombre })
+        .from(materia)
+        .where(
+          and(
+            eq(materia.activo, true),
+            notExists(
+              db
+                .select({ uno: sql`1` })
+                .from(profesorMateria)
+                .where(
+                  and(
+                    eq(profesorMateria.materiaId, materia.id),
+                    eq(profesorMateria.profesorId, id),
+                    eq(profesorMateria.habilitado, true),
+                  ),
+                ),
+            ),
+            q ? ilike(materia.nombre, contiene(q)) : undefined,
+            // La subconsulta lleva su propio alias (`c`) escrito a mano: un
+            // `alias()` de Drizzle dentro de `sql` se escribe sin el
+            // `materia as ...` y Postgres no encuentra la tabla.
+            despues
+              ? sql`(${materia.nombre}, ${materia.id}) > (
+                  select c.nombre, c.id from ${materia} c where c.id = ${despues}
+                )`
+              : undefined,
+          ),
+        )
+        .orderBy(asc(materia.nombre), asc(materia.id))
+        // Una de más para saber si hay otra página, sin COUNT(*).
+        .limit(POR_PAGINA + 1);
+
+      const pagina = filas.slice(0, POR_PAGINA);
+      return c.json({
+        materias: pagina,
+        // Cursor de la página siguiente, o `null` si no hay más.
+        siguiente: filas.length > POR_PAGINA ? (pagina.at(-1)?.id ?? null) : null,
+      });
     },
   )
   // Habilitar o deshabilitar una materia a un profesor: crea la fila de
