@@ -7,9 +7,11 @@ import type { Rol } from "~/shared/permisos";
 // Record<Rol, ...> obliga a definir secciones para TODOS los roles.
 // Esto solo muestra u oculta el menú: quien decide el acceso real es la API.
 const SECCIONES_POR_ROL: Record<Rol, DrawerSection[]> = {
+  // Reservar primero: después del login (y desde el botón de la landing, que
+  // pasa por `/home`) el alumno cae en Reservar. La Agenda queda en el menú.
   alumno: [
-    { label: "Agenda", to: "/alumno/agenda" },
     { label: "Reservar clase", to: "/alumno/reservar" },
+    { label: "Agenda", to: "/alumno/agenda" },
   ],
   profesor: [],
   admin: [{ label: "Materias", to: "/admin/materias" }],
