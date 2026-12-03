@@ -46,8 +46,8 @@ export const materia = pgTable("materia", {
 // - `activo`: lo decide el profesor. `false` = no la ofrece, aunque podría.
 //   Arranca en `false`: el admin la habilita y el profesor la activa cuando
 //   quiera empezar a darla.
-// - `precioPorBloque`: lo define el profesor. `null` = no se ofrece hasta
-//   configurar una tarifa.
+// - `precioPorBloque`: lo define el profesor. `null` = todavía no configuró una
+//   tarifa, y entonces no puede activarla (`profesor_materia_activa_con_precio`).
 // Se puede reservar solo si `materia.activo`, `habilitado` y `activo` están en
 // `true` y tiene precio. Quién puede cambiar cada columna lo controla el servidor.
 export const profesorMateria = pgTable(
@@ -70,6 +70,17 @@ export const profesorMateria = pgTable(
     check(
       "profesor_materia_precio_positivo",
       sql`${t.precioPorBloque} is null or ${t.precioPorBloque} > 0`,
+    ),
+    // Para ofrecer una materia (`activo`) hace falta un precio: sin él no se
+    // puede reservar (`materiaReservable`), y una materia "activa" que nadie
+    // puede reservar confundiría al profesor. La regla vive en la base para
+    // que ningún camino (rutas, seed, Drizzle Studio) la saltee. Se evalúa
+    // sobre la fila final de cada sentencia: activar y cargar el precio (o
+    // desactivar y borrarlo) en el mismo UPDATE pasa; en dos sentencias, el
+    // orden importa.
+    check(
+      "profesor_materia_activa_con_precio",
+      sql`not ${t.activo} or ${t.precioPorBloque} is not null`,
     ),
   ],
 );

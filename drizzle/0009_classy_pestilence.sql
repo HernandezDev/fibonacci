@@ -1,0 +1,1 @@
+ALTER TABLE "profesor_materia" ADD CONSTRAINT "profesor_materia_activa_con_precio" CHECK (not "profesor_materia"."activo" or "profesor_materia"."precio_por_bloque" is not null);
