@@ -1,7 +1,7 @@
-import { and, asc, DrizzleQueryError, eq, ilike, notExists, sql } from "drizzle-orm";
+import { and, asc, DrizzleQueryError, eq, notExists, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
-import { contiene } from "../busqueda";
+import { coincide } from "../busqueda";
 import { materia, profesorMateria, user } from "../db";
 import type { Db } from "../pg-client";
 import { conSesion } from "../sesion";
@@ -85,8 +85,9 @@ export const profesores = new Hono<{ Bindings: Env }>()
   // Las materias que se le pueden agregar: activas en el catálogo y que este
   // profesor todavía no puede dar (sin fila o con `habilitado = false`). El
   // catálogo puede crecer sin límite, así que va paginado y con búsqueda:
-  // - `q`: el nombre contiene ese texto (sin distinguir mayúsculas; las tildes
-  //   sí cuentan hasta que exista `unaccent`).
+  // - `q`: el nombre contiene ese texto o se le parece, sin distinguir tildes
+  //   ni mayúsculas (`coincide`). Solo filtra: el orden sigue siendo por
+  //   nombre, porque el cursor depende de él.
   // - `despues`: el id de la última materia de la página anterior. Se sigue
   //   desde su `(nombre, id)`, el mismo orden del `order by`, así una materia
   //   que se agrega o se quita mientras tanto no corre las páginas.
@@ -121,7 +122,7 @@ export const profesores = new Hono<{ Bindings: Env }>()
                   ),
                 ),
             ),
-            q ? ilike(materia.nombre, contiene(q)) : undefined,
+            q ? coincide(q, materia.nombre) : undefined,
             // La subconsulta lleva su propio alias (`c`) escrito a mano: un
             // `alias()` de Drizzle dentro de `sql` se escribe sin el
             // `materia as ...` y Postgres no encuentra la tabla.
