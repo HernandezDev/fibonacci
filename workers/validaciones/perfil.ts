@@ -19,13 +19,13 @@ export const editarPerfil = z
     name: z
       .string()
       .trim()
-      .min(1, "Escribí tu nombre")
-      .max(100, "El nombre puede tener hasta 100 caracteres"),
+      .min(1, { error: "Escribí tu nombre" })
+      .max(100, { error: "El nombre puede tener hasta 100 caracteres" }),
     // Sin `.nullable()`: el país se puede cambiar, pero no borrar. Solo queda
     // en `null` si Cloudflare no lo detectó al crear la cuenta.
-    pais: z.string().refine(esPais, "País inválido"),
+    pais: z.string().refine(esPais, { error: "País inválido" }),
     formatoHora: z.enum(FORMATOS_HORA).nullable(),
     // Como el país: se puede cambiar, pero no borrar.
-    zonaHoraria: z.string().refine(esZonaHoraria, "Zona horaria inválida"),
+    zonaHoraria: z.string().refine(esZonaHoraria, { error: "Zona horaria inválida" }),
   } satisfies CamposDe<typeof user>)
   .partial();
