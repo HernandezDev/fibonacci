@@ -1,20 +1,11 @@
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { z } from "zod";
 
 import { materia } from "../db";
 import { conSesion } from "../sesion";
 import { validar } from "../validaciones/campos";
-import { crearMateria } from "../validaciones/turnos";
-
-const actualizarMateria = z
-  .object({
-    nombre: z.string().trim().min(1).max(100).optional(),
-    activo: z.boolean().optional(),
-  })
-  .refine((v) => v.nombre !== undefined || v.activo !== undefined, {
-    message: "Debe indicar nombre o activo",
-  });
+import { actualizarMateria, crearMateria } from "../validaciones/materias";
+import { idParam } from "../validaciones/turnos";
 
 // Catálogo de materias (`/api/materias`), lo administra el admin.
 export const materias = new Hono<{ Bindings: Env }>()
@@ -47,9 +38,11 @@ export const materias = new Hono<{ Bindings: Env }>()
   .patch(
     "/:id",
     conSesion({ materia: ["editar"] }),
+    // Sin validar, un id que no es UUID llegaba a Postgres y daba 500.
+    validar("param", idParam),
     validar("json", actualizarMateria),
     async (c) => {
-      const id = c.req.param("id");
+      const { id } = c.req.valid("param");
       const body = c.req.valid("json");
 
       const camposActualizar: Partial<typeof materia.$inferInsert> = {};

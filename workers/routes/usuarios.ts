@@ -1,30 +1,17 @@
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { z } from "zod";
 
-import type { Rol } from "~/shared/permisos";
+// Desde `workers/` se importa con ruta relativa y solo de `app/shared/`: el
+// alias `~/` es del frontend.
+import type { Rol } from "../../app/shared/permisos";
 import { createAuth } from "../auth";
 import { user } from "../db";
 import { conSesion } from "../sesion";
 import { validar } from "../validaciones/campos";
+import { idParam } from "../validaciones/turnos";
+import { actualizarRolesUsuario, listarUsuarios } from "../validaciones/usuarios";
 
 const TAMANO_PAGINA = 20;
-type RolEditable = Exclude<Rol, "admin">;
-const ROLES_EDITABLES = ["alumno", "profesor"] as const satisfies readonly RolEditable[];
-
-const listarUsuariosQuery = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-});
-
-const usuarioIdParam = z.object({
-  id: z.string().uuid("ID de usuario inválido"),
-});
-
-const actualizarRolesUsuario = z.object({
-  roles: z
-    .array(z.enum(ROLES_EDITABLES))
-    .min(1, "El usuario debe tener al menos un rol asignado"),
-});
 
 function parsearRoles(raw: string | null): string[] {
   if (!raw) return [];
@@ -42,7 +29,7 @@ export const usuarios = new Hono<{ Bindings: Env }>()
   .get(
     "/",
     conSesion({ user: ["list"] }),
-    validar("query", listarUsuariosQuery),
+    validar("query", listarUsuarios),
     async (c) => {
       const { page } = c.req.valid("query");
       const offset = (page - 1) * TAMANO_PAGINA;
@@ -72,7 +59,7 @@ export const usuarios = new Hono<{ Bindings: Env }>()
   .patch(
     "/:id",
     conSesion({ user: ["set-role"] }),
-    validar("param", usuarioIdParam),
+    validar("param", idParam),
     validar("json", actualizarRolesUsuario),
     async (c) => {
       const { id } = c.req.valid("param");

@@ -2,12 +2,7 @@ import { z } from "zod";
 
 // Las tablas solo se usan como tipos (`satisfies CamposDe<typeof turno>`): con
 // `import type` este archivo no arrastra Drizzle ni el esquema en ejecución.
-import type {
-  materia,
-  profesorMateria,
-  reglaDisponibilidad,
-  turno,
-} from "../db";
+import type { profesorMateria, reglaDisponibilidad, turno } from "../db";
 import type { CamposDe } from "./campos";
 
 // Lo que el cliente puede mandar a la API de turnos. Se usan con `zValidator`
@@ -46,7 +41,7 @@ export const confirmarCheckout = z.object({
           `${profesorId}-${materiaId}-${iniciaEn.toISOString()}`,
       ),
     ).size === turnos.length,
-  { message: "No repitas un turno en el checkout" },
+  { error: "No repitas un turno en el checkout" },
 );
 
 // Regla semanal del profesor de la sesión. Repite los `check` de la base para
@@ -58,14 +53,9 @@ export const crearRegla = z
     horaFin: hora,
   } satisfies CamposDe<typeof reglaDisponibilidad>)
   .refine((r) => r.horaFin > r.horaInicio, {
-    message: "La hora de fin tiene que ser posterior a la de inicio",
+    error: "La hora de fin tiene que ser posterior a la de inicio",
     path: ["horaFin"],
   });
-
-// Admin: alta de una materia del catálogo.
-export const crearMateria = z.object({
-  nombre: z.string().trim().min(1).max(100),
-} satisfies CamposDe<typeof materia>);
 
 // Admin: habilitar una materia a un profesor (crea la fila o cambia
 // `habilitado`).
