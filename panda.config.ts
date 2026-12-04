@@ -1,5 +1,5 @@
 import { defineConfig } from '@pandacss/dev'
-import { emailTokens } from './panda-email-tokens'
+import { semanticBasePlugin } from './panda-semantic-base'
 
 /*
 Reglas que conviene que sepan todos:
@@ -16,8 +16,8 @@ Reglas que conviene que sepan todos:
 */
 
 export default defineConfig({
-  // Valores base de los semantic tokens, para los mails (ver panda-email-tokens.ts).
-  plugins: [emailTokens()],
+  // Valores base de los semantic tokens, para los mails (ver panda-semantic-base.ts).
+  plugins: [semanticBasePlugin()],
   presets: ['@pandacss/preset-base', '@pandacss/preset-panda'],
   preflight: true,
   include: ['./app/**/{**,.client,.server}/**/*.{js,jsx,ts,tsx}'],
