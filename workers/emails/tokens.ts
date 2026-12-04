@@ -38,20 +38,34 @@ const coloresDeMail = (v: string) =>
   });
 
 // El color de `ref` con `pct` % de opacidad, en `rgba()` con comas.
-function conOpacidad(ref: string, pct: string) {
+function conOpacidad(ref: string, pct: string, cadena: string[]) {
   if (!/^\d+$/.test(pct) || Number(pct) > 100) {
     throw new Error(`emailToken: la opacidad de "${ref}/${pct}" tiene que ser un entero de 0 a 100`);
   }
-  const color = parse(emailToken(ref as Token));
+  const color = parse(resolver(ref as Token, cadena));
   if (!color) throw new Error(`emailToken: "${ref}" no es un color`);
   return formatoDeMail({ ...color, alpha: Number(pct) / 100 });
 }
 
 /** Cualquier token de Panda (común o semántico), o un color con `/NN` → valor listo para usar en un mail. */
 export function emailToken(path: TokenDeMail): string {
+  return resolver(path, []);
+}
+
+// Resuelve las referencias a otros tokens llamándose a sí misma. `cadena` son
+// los tokens que se están resolviendo: si uno se repite, es una referencia
+// circular (`a` → `{colors.b}` → `{colors.a}`) y sin este control la
+// recursión terminaría en un "Maximum call stack size exceeded" que no dice
+// qué token lo causó.
+function resolver(path: TokenDeMail, cadena: string[]): string {
+  if (cadena.includes(path)) {
+    throw new Error(`emailToken: referencia circular: ${[...cadena, path].join(" → ")}`);
+  }
+  const siguiente = [...cadena, path];
+
   // "colors.heading/20": el color con 20 % de opacidad.
   const transparente = /^([^/]+)\/(.+)$/.exec(path);
-  if (transparente) return conOpacidad(transparente[1], transparente[2]);
+  if (transparente) return conOpacidad(transparente[1], transparente[2], siguiente);
 
   let value: string | undefined = token(path as Token);
 
@@ -60,9 +74,9 @@ export function emailToken(path: TokenDeMail): string {
   if (!value) throw new Error(`emailToken: no se pudo resolver "${path}"`);
 
   // {colors.white/70}: el color de la referencia con 70 % de opacidad.
-  value = value.replace(/\{([^}/]+)\/([^}]+)\}/g, (_, ref: string, pct: string) => conOpacidad(ref, pct));
+  value = value.replace(/\{([^}/]+)\/([^}]+)\}/g, (_, ref: string, pct: string) => conOpacidad(ref, pct, siguiente));
   // Resolver referencias tipo {colors.gray.200}
-  value = value.replace(/\{([^}]+)\}/g, (_, ref: string) => emailToken(ref as Token));
+  value = value.replace(/\{([^}]+)\}/g, (_, ref: string) => resolver(ref as Token, siguiente));
 
   const out = coloresDeMail(remToPx(value));
   if (out.includes("var(")) throw new Error(`emailToken: "${path}" quedó como variable CSS (${out})`);
