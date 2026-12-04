@@ -49,6 +49,12 @@ describe("emailToken", () => {
     expect(emailTokens("spacing.2", 0, "spacing.4")).toBe("8px 0 16px");
   });
 
+  it("rechaza los espaciados negativos con un error propio", () => {
+    expect(() => emailToken("spacing.-1")).toThrow(
+      'emailToken: "spacing.-1" es un margen negativo: Gmail y Outlook no los soportan en los mails',
+    );
+  });
+
   it("tira error con un token que no existe", () => {
     expect(() => emailToken("colors.no.existe" as Token)).toThrow(/no se pudo resolver/);
   });

@@ -71,7 +71,15 @@ function resolver(path: TokenDeMail, cadena: string[]): string {
 
   // Los semantic tokens vienen como var(--...): usamos su valor base (modo claro)
   if (!value || value.includes("var(")) value = semanticBase[path];
-  if (!value) throw new Error(`emailToken: no se pudo resolver "${path}"`);
+  if (!value) {
+    // Los espaciados negativos del preset (`spacing.-1`) son `calc(var(...) * -1)`.
+    // No se resuelven a propósito: según caniemail, Gmail y Outlook ignoran
+    // los márgenes negativos.
+    if (/^spacing\.-/.test(path)) {
+      throw new Error(`emailToken: "${path}" es un margen negativo: Gmail y Outlook no los soportan en los mails`);
+    }
+    throw new Error(`emailToken: no se pudo resolver "${path}"`);
+  }
 
   // {colors.white/70}: el color de la referencia con 70 % de opacidad.
   value = value.replace(/\{([^}/]+)\/([^}]+)\}/g, (_, ref: string, pct: string) => conOpacidad(ref, pct, siguiente));
