@@ -30,7 +30,7 @@ function flatten(node: Node, path: string[], out: Record<string, string>) {
 export const semanticBasePlugin = () => {
   let semantic: Node = {};
   return definePlugin({
-    name: "email-tokens",
+    name: "semantic-base",
     hooks: {
       "config:resolved": ({ config }) => {
         semantic = (config.theme?.semanticTokens ?? {}) as Node;
