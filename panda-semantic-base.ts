@@ -27,7 +27,7 @@ function flatten(node: Node, path: string[], out: Record<string, string>) {
 }
 
 /** Genera styled-system/tokens/semantic-base.js con los valores base de los semantic tokens. */
-export const emailTokens = () => {
+export const semanticBasePlugin = () => {
   let semantic: Node = {};
   return definePlugin({
     name: "email-tokens",
