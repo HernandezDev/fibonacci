@@ -18,7 +18,7 @@
     "db:seed:limpiar": "tsx scripts/seed.ts --limpiar",
     "db:seed:limpiar:prod": "tsx scripts/seed.ts --limpiar --prod",
     "db:migrate:prod": "node --env-file-if-exists=.env scripts/confirmar-prod.ts && drizzle-kit migrate --config=drizzle.prod.config.ts",
-    "email:dev": "email dev --dir workers/emails/vista-previa --port 3001",
+    "email:dev": "email dev --dir workers/emails/plantillas --port 3001",
     "db:der": "npx --yes @liam-hq/cli@0.7.24 erd build --format drizzle --input \"workers/db/*.ts\" --output-dir .der && npx --yes serve@14.2.7 .der",
     "postinstall": "wrangler types",
     "test": "vitest run",
