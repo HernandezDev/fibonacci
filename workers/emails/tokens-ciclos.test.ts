@@ -12,20 +12,20 @@ vi.mock("../../styled-system/tokens/semantic-base", () => ({
   },
 }));
 
-import { emailToken, type Token } from "./tokens";
+import { emailToken, type TokenDeMail } from "./tokens";
 
 describe("emailToken con referencias circulares", () => {
   it("tira un error que muestra el ciclo", () => {
-    expect(() => emailToken("colors.a" as Token)).toThrow(
+    expect(() => emailToken("colors.a" as TokenDeMail)).toThrow(
       "emailToken: referencia circular: colors.a → colors.b → colors.a",
     );
   });
 
   it("también a través de /NN", () => {
-    expect(() => emailToken("colors.c" as Token)).toThrow(/referencia circular: colors\.c → colors\.c/);
+    expect(() => emailToken("colors.c" as TokenDeMail)).toThrow(/referencia circular: colors\.c → colors\.c/);
   });
 
   it("no confunde una referencia repetida con un ciclo", () => {
-    expect(emailToken("colors.d" as Token)).toBe("#002045 #002045");
+    expect(emailToken("colors.d" as TokenDeMail)).toBe("#002045 #002045");
   });
 });
