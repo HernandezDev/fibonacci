@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Token } from "../../styled-system/types/tokens";
-import { emailToken, emailTokens } from "./tokens";
+import { emailToken, emailTokens, type Token } from "./tokens";
 
 describe("emailToken", () => {
   it("deja un hex en minúsculas y con 6 dígitos", () => {
@@ -16,6 +15,10 @@ describe("emailToken", () => {
   it("resuelve un semantic token a su valor base", () => {
     expect(emailToken("colors.heading")).toBe("#002045");
     expect(emailToken("colors.danger")).toBe(emailToken("colors.red.600"));
+  });
+
+  it("resuelve un borde compuesto con su color", () => {
+    expect(emailToken("borders.base")).toBe("1px solid #e0e3e5");
   });
 
   it("pasa la transparencia (/70) a rgba() con comas", () => {

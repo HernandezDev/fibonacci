@@ -79,6 +79,12 @@ export default defineConfig({
             text: { value: '{colors.white}' },
           },
         },
+        // Bordes completos (ancho, estilo y color). Semántico porque usa el rol
+        // `colors.border`: si se suma el modo oscuro, lo sigue solo.
+        borders: {
+          // Borde fino de una superficie (hoy, la caja de los mails).
+          base: { value: '1px solid {colors.border}' },
+        },
       },
       // Tipografía reutilizable: `css({ textStyle: "titulo" })`. Solo tamaño,
       // peso y altura de línea; el color va aparte, con los roles semánticos.

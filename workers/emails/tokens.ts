@@ -2,7 +2,12 @@ import { formatHex, formatRgb, parse } from "culori";
 
 import { token } from "../../styled-system/tokens";
 import { semanticBase } from "../../styled-system/tokens/semantic-base";
-import type { Token } from "../../styled-system/types/tokens";
+
+// El tipo de los tokens, sacado de `token.var` y no importado de
+// `styled-system/types/tokens`: ese archivo es solo un `.d.ts`, y la vista
+// previa de React Email (`email dev`) sigue también los `import type` y no lo
+// encuentra.
+export type Token = Parameters<typeof token.var>[0];
 
 // Tokens de Panda como valores para los estilos en línea de los mails. Los
 // clientes de correo no entienden variables CSS, `rem` ni los colores
