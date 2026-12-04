@@ -22,6 +22,33 @@ npm run dev
 
 La aplicación queda disponible en `http://localhost:5173`.
 
+### Vista previa de los mails
+
+Abrí las plantillas de mail en el navegador, sin mandar nada:
+
+```bash
+npm run email:dev
+```
+
+Queda disponible en `http://localhost:3001`, con un panel lateral para elegir cada plantilla. Se recarga sola al guardar. Para apagarla, `Ctrl + C`.
+
+Muestra los archivos de `workers/emails/plantillas/`, uno por mail. Cada plantilla trae sus datos de ejemplo en `PreviewProps`, que solo usa la vista previa:
+
+```tsx
+export default function CodigoVerificacion({ nombre, codigo }: Props) {
+  // ...
+}
+
+CodigoVerificacion.PreviewProps = { nombre: "Ana", codigo: "123456" } satisfies Props;
+```
+
+La barra de herramientas también tiene:
+
+- un chequeo de compatibilidad con los clientes de correo (Gmail, Outlook, etc.);
+- un chequeo de spam y un envío de prueba. Estos dos mandan el mail a la API de react.email: usalos solo con datos de ejemplo.
+
+Con `npm run dev`, la app no manda mails de verdad: cada mail queda guardado en `.wrangler/tmp/email/`, en texto y HTML.
+
 ## Scripts de base de datos
 
 Neon tiene dos ramas: `dev` (desarrollo y pruebas) y `production` (la que usa la app publicada). Cada script elige la rama según la variable de `.env` que lee:
