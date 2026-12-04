@@ -122,6 +122,16 @@ DATABASE_URL=postgres://...   # URL directa de Neon, para drizzle-kit
 - `.env.example` (sin secretos) ya existe. `.env` y `.dev.vars*` están en `.gitignore`.
 - La primera petición después de instalar dependencias nuevas es lenta en dev (Vite reoptimiza dependencias, ~25 s); las siguientes tardan menos de 0,4 s.
 
+## Envío de mails (Cloudflare Email Service)
+
+- Dominio `fibonacci.com.ar` habilitado para enviar desde el panel (**Compute & AI** → **Email Service** → **Email Sending**). Agregó los registros en el subdominio `cf-bounce.fibonacci.com.ar` (MX y SPF, para los rebotes) y el DKIM: no toca el MX ni el SPF del dominio principal.
+- Binding `send_email` llamado `EMAIL` en `wrangler.jsonc`, repetido en `previews` (no lo heredan). No usa API token: el Worker envía con el binding.
+- `enviarMail(env, { para, asunto, html, texto })` (`workers/email.ts`): remitente fijo `Instituto Fibonacci <no-responder@fibonacci.com.ar>`, siempre HTML y texto, devuelve el `messageId`. Si Cloudflare lo rechaza, lanza un `Error` con `code` (`E_RECIPIENT_PLAN_RESTRICTED`, `E_RATE_LIMIT_EXCEEDED`, `E_DAILY_LIMIT_EXCEEDED`, etc.; un argumento mal armado es un `TypeError` sin `code`).
+- **En Workers Free solo se puede enviar a direcciones verificadas** de la cuenta (lista en el panel; cada dirección confirma con un enlace que le llega a su buzón, no hace falta cuenta de Cloudflare). A cualquier otra da `E_RECIPIENT_PLAN_RESTRICTED`. Con Workers Paid, a cualquiera. Mandar mails a alumnos (por ejemplo, un código OTP) requiere pasar a Paid. Las cuentas nuevas tienen además un cupo diario que crece solo.
+- **En local se simula:** con `npm run dev` el binding no envía; muestra remitente, destinatario y asunto en la consola y guarda el texto y el HTML en `.wrangler/tmp/email/` (en `.gitignore`). Verificado con una ruta temporal. `"remote": true` en el binding enviaría de verdad: no commitearlo.
+- `wrangler email sending ...` desde la terminal falla con `Authentication error [code: 10000]` si se usa un `CLOUDFLARE_API_TOKEN` sin permiso de Email Sending: sumarle el permiso, usar el panel o correr el comando con `env -u CLOUDFLARE_API_TOKEN` y la sesión de `wrangler login`.
+- Envío desde producción no verificado todavía.
+
 ## Plan por etapas
 
 El proyecto arranca simple y suma piezas solo cuando hay una razón concreta.
