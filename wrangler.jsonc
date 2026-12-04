@@ -25,6 +25,9 @@
 			"localConnectionString": "postgres://usuario:clave@localhost:5432/fibonacci"
 		}
 	],
+	// Envío de mails (Cloudflare Email Service): el dominio fibonacci.com.ar está
+	// habilitado para enviar. Ver workers/email.ts.
+	"send_email": [{ "name": "EMAIL" }],
 	// Las previews (`wrangler preview`) no heredan los bindings: usan
 	// fibonacci-db-dev, que apunta a la rama `dev` de Neon, nunca a production.
 	// Tampoco heredan `vars` ni secretos: los suyos se cargan con
@@ -38,7 +41,8 @@
 		},
 		"hyperdrive": [
 			{ "binding": "HYPERDRIVE", "id": "ea6dfb7cd7de4fabb822e9d421f6bb4b" }
-		]
+		],
+		"send_email": [{ "name": "EMAIL" }]
 	},
 	// Hyperdrive no acerca el Worker a la base: Neon está en AWS sa-east-1.
 	// También aplica a las previews.

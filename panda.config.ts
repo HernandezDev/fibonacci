@@ -1,4 +1,5 @@
 import { defineConfig } from '@pandacss/dev'
+import { emailTokens } from './panda-email-tokens'
 
 /*
 Reglas que conviene que sepan todos:
@@ -15,6 +16,8 @@ Reglas que conviene que sepan todos:
 */
 
 export default defineConfig({
+  // Valores base de los semantic tokens, para los mails (ver panda-email-tokens.ts).
+  plugins: [emailTokens()],
   presets: ['@pandacss/preset-base', '@pandacss/preset-panda'],
   preflight: true,
   include: ['./app/**/{**,.client,.server}/**/*.{js,jsx,ts,tsx}'],
@@ -75,6 +78,12 @@ export default defineConfig({
             bg: { value: '{colors.red.50}' },
             text: { value: '{colors.white}' },
           },
+        },
+        // Bordes completos (ancho, estilo y color). Semántico porque usa el rol
+        // `colors.border`: si se suma el modo oscuro, lo sigue solo.
+        borders: {
+          // Borde fino de una superficie (hoy, la caja de los mails).
+          base: { value: '1px solid {colors.border}' },
         },
       },
       // Tipografía reutilizable: `css({ textStyle: "titulo" })`. Solo tamaño,
