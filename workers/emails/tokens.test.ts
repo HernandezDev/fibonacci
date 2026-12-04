@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emailToken, emailTokens, type Token } from "./tokens";
+import { emailToken, emailTokens, type TokenDeMail } from "./tokens";
 
 describe("emailToken", () => {
   it("deja un hex en minúsculas y con 6 dígitos", () => {
@@ -50,12 +50,13 @@ describe("emailToken", () => {
   });
 
   it("rechaza los espaciados negativos con un error propio", () => {
-    expect(() => emailToken("spacing.-1")).toThrow(
+    // `TokenDeMail` no los acepta: el `as` simula uno que llega igual.
+    expect(() => emailToken("spacing.-1" as TokenDeMail)).toThrow(
       'emailToken: "spacing.-1" es un margen negativo: Gmail y Outlook no los soportan en los mails',
     );
   });
 
   it("tira error con un token que no existe", () => {
-    expect(() => emailToken("colors.no.existe" as Token)).toThrow(/no se pudo resolver/);
+    expect(() => emailToken("colors.no.existe" as TokenDeMail)).toThrow(/no se pudo resolver/);
   });
 });

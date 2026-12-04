@@ -9,12 +9,15 @@ import { semanticBase } from "../../styled-system/tokens/semantic-base";
 // encuentra.
 export type Token = Parameters<typeof token.var>[0];
 
-// Lo que acepta `emailToken`: cualquier token, o un color con opacidad
+// Lo que acepta `emailToken`: cualquier token salvo los espaciados negativos
+// (Gmail y Outlook ignoran los márgenes negativos), o un color con opacidad
 // ("colors.heading/20", como `css({ color: "heading/20" })` en la app). Solo
 // los colores aceptan `/NN`. TypeScript no puede limitar el número a 0–100:
 // eso se revisa al ejecutar.
 type ColorToken = Extract<Token, `colors.${string}`>;
-export type TokenDeMail = Token | `${ColorToken}/${number}`;
+export type TokenDeMail =
+  | Exclude<Token, `spacing.-${string}`>
+  | `${ColorToken}/${number}`;
 
 // Tokens de Panda como valores para los estilos en línea de los mails. Los
 // clientes de correo no entienden variables CSS, `rem` ni los colores
@@ -42,7 +45,7 @@ function conOpacidad(ref: string, pct: string, cadena: string[]) {
   if (!/^\d+$/.test(pct) || Number(pct) > 100) {
     throw new Error(`emailToken: la opacidad de "${ref}/${pct}" tiene que ser un entero de 0 a 100`);
   }
-  const color = parse(resolver(ref as Token, cadena));
+  const color = parse(resolver(ref, cadena));
   if (!color) throw new Error(`emailToken: "${ref}" no es un color`);
   return formatoDeMail({ ...color, alpha: Number(pct) / 100 });
 }
@@ -57,7 +60,7 @@ export function emailToken(path: TokenDeMail): string {
 // circular (`a` → `{colors.b}` → `{colors.a}`) y sin este control la
 // recursión terminaría en un "Maximum call stack size exceeded" que no dice
 // qué token lo causó.
-function resolver(path: TokenDeMail, cadena: string[]): string {
+function resolver(path: string, cadena: string[]): string {
   if (cadena.includes(path)) {
     throw new Error(`emailToken: referencia circular: ${[...cadena, path].join(" → ")}`);
   }
@@ -74,7 +77,8 @@ function resolver(path: TokenDeMail, cadena: string[]): string {
   if (!value) {
     // Los espaciados negativos del preset (`spacing.-1`) son `calc(var(...) * -1)`.
     // No se resuelven a propósito: según caniemail, Gmail y Outlook ignoran
-    // los márgenes negativos.
+    // los márgenes negativos. `TokenDeMail` ya los rechaza; esto cubre los
+    // que lleguen como referencia dentro de otro token o con un `as`.
     if (/^spacing\.-/.test(path)) {
       throw new Error(`emailToken: "${path}" es un margen negativo: Gmail y Outlook no los soportan en los mails`);
     }
@@ -84,7 +88,7 @@ function resolver(path: TokenDeMail, cadena: string[]): string {
   // {colors.white/70}: el color de la referencia con 70 % de opacidad.
   value = value.replace(/\{([^}/]+)\/([^}]+)\}/g, (_, ref: string, pct: string) => conOpacidad(ref, pct, siguiente));
   // Resolver referencias tipo {colors.gray.200}
-  value = value.replace(/\{([^}]+)\}/g, (_, ref: string) => resolver(ref as Token, siguiente));
+  value = value.replace(/\{([^}]+)\}/g, (_, ref: string) => resolver(ref, siguiente));
 
   const out = coloresDeMail(remToPx(value));
   if (out.includes("var(")) throw new Error(`emailToken: "${path}" quedó como variable CSS (${out})`);
