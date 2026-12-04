@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+
+import type { Token } from "../../styled-system/types/tokens";
+import { emailToken, emailTokens } from "./tokens";
+
+describe("emailToken", () => {
+  it("deja un hex en minúsculas y con 6 dígitos", () => {
+    expect(emailToken("colors.brand.navy")).toBe("#002045");
+    expect(emailToken("colors.white")).toBe("#ffffff");
+  });
+
+  it("pasa oklch() a hex", () => {
+    expect(emailToken("colors.red.600")).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("resuelve un semantic token a su valor base", () => {
+    expect(emailToken("colors.heading")).toBe("#002045");
+    expect(emailToken("colors.danger")).toBe(emailToken("colors.red.600"));
+  });
+
+  it("pasa la transparencia (/70) a rgba() con comas", () => {
+    expect(emailToken("colors.primary.text.muted")).toBe("rgba(255, 255, 255, 0.7)");
+    expect(emailToken("colors.primary.border")).toBe("rgba(255, 255, 255, 0.1)");
+  });
+
+  it("pasa la sintaxis de espacios a rgba() con comas", () => {
+    // Una de las sombras del preset: `0 1px 3px 0 rgb(0 0 0 / 0.1), ...`.
+    expect(emailToken("shadows.sm")).not.toMatch(/\/|oklch|var\(/);
+    expect(emailToken("shadows.sm")).toContain("rgba(0, 0, 0, 0.1)");
+  });
+
+  it("pasa rem a px", () => {
+    expect(emailToken("spacing.4")).toBe("16px");
+    expect(emailTokens("spacing.2", 0, "spacing.4")).toBe("8px 0 16px");
+  });
+
+  it("tira error con un token que no existe", () => {
+    expect(() => emailToken("colors.no.existe" as Token)).toThrow(/no se pudo resolver/);
+  });
+});
