@@ -1,4 +1,4 @@
-import { formatHex, formatRgb, parse } from "culori";
+import { type Color, formatHex, formatRgb, parse } from "culori";
 
 import { token } from "../../styled-system/tokens";
 import { semanticBase } from "../../styled-system/tokens/semantic-base";
@@ -8,6 +8,13 @@ import { semanticBase } from "../../styled-system/tokens/semantic-base";
 // previa de React Email (`email dev`) sigue también los `import type` y no lo
 // encuentra.
 export type Token = Parameters<typeof token.var>[0];
+
+// Lo que acepta `emailToken`: cualquier token, o un color con opacidad
+// ("colors.heading/20", como `css({ color: "heading/20" })` en la app). Solo
+// los colores aceptan `/NN`. TypeScript no puede limitar el número a 0–100:
+// eso se revisa al ejecutar.
+type ColorToken = Extract<Token, `colors.${string}`>;
+export type TokenDeMail = Token | `${ColorToken}/${number}`;
 
 // Tokens de Panda como valores para los estilos en línea de los mails. Los
 // clientes de correo no entienden variables CSS, `rem` ni los colores
@@ -21,29 +28,39 @@ const remToPx = (v: string) =>
 // Hex si es opaco; si tiene transparencia, `rgba()` con comas: Gmail descarta
 // el estilo entero con la sintaxis de espacios (`rgb(0 0 0 / 0.5)`). Outlook
 // clásico de Windows no soporta `rgba()`: ahí ese color se ignora.
-const aColorDeMail = (c: string) => {
-  const color = parse(c);
-  if (!color) return c;
-  return color.alpha !== undefined && color.alpha < 1 ? formatRgb(color) : formatHex(color);
-};
+const formatoDeMail = (color: Color) =>
+  color.alpha !== undefined && color.alpha < 1 ? formatRgb(color) : formatHex(color);
 
 const coloresDeMail = (v: string) =>
-  v.replace(/\b(?:oklch|oklab|lch|lab|color|rgba?)\([^)]*\)|#[0-9a-f]{3,8}\b/gi, aColorDeMail);
+  v.replace(/\b(?:oklch|oklab|lch|lab|color|rgba?)\([^)]*\)|#[0-9a-f]{3,8}\b/gi, (c) => {
+    const color = parse(c);
+    return color ? formatoDeMail(color) : c;
+  });
 
-/** Cualquier token de Panda (común o semántico) → valor listo para usar en un mail. */
-export function emailToken(path: Token): string {
-  let value: string | undefined = token(path);
+// El color de `ref` con `pct` % de opacidad, en `rgba()` con comas.
+function conOpacidad(ref: string, pct: string) {
+  if (!/^\d+$/.test(pct) || Number(pct) > 100) {
+    throw new Error(`emailToken: la opacidad de "${ref}/${pct}" tiene que ser un entero de 0 a 100`);
+  }
+  const color = parse(emailToken(ref as Token));
+  if (!color) throw new Error(`emailToken: "${ref}" no es un color`);
+  return formatoDeMail({ ...color, alpha: Number(pct) / 100 });
+}
+
+/** Cualquier token de Panda (común o semántico), o un color con `/NN` → valor listo para usar en un mail. */
+export function emailToken(path: TokenDeMail): string {
+  // "colors.heading/20": el color con 20 % de opacidad.
+  const transparente = /^([^/]+)\/(.+)$/.exec(path);
+  if (transparente) return conOpacidad(transparente[1], transparente[2]);
+
+  let value: string | undefined = token(path as Token);
 
   // Los semantic tokens vienen como var(--...): usamos su valor base (modo claro)
   if (!value || value.includes("var(")) value = semanticBase[path];
   if (!value) throw new Error(`emailToken: no se pudo resolver "${path}"`);
 
   // {colors.white/70}: el color de la referencia con 70 % de opacidad.
-  value = value.replace(/\{([^}/]+)\/(\d+)\}/g, (_, ref: string, pct: string) => {
-    const color = parse(emailToken(ref as Token));
-    if (!color) throw new Error(`emailToken: "${ref}" no es un color`);
-    return formatRgb({ ...color, alpha: Number(pct) / 100 });
-  });
+  value = value.replace(/\{([^}/]+)\/([^}]+)\}/g, (_, ref: string, pct: string) => conOpacidad(ref, pct));
   // Resolver referencias tipo {colors.gray.200}
   value = value.replace(/\{([^}]+)\}/g, (_, ref: string) => emailToken(ref as Token));
 
@@ -53,6 +70,6 @@ export function emailToken(path: Token): string {
 }
 
 /** Varios tokens → un valor compuesto, ej. padding: "8px 16px". Acepta 0 para lados vacíos. */
-export function emailTokens(...paths: [Token | 0, ...(Token | 0)[]]): string {
+export function emailTokens(...paths: [TokenDeMail | 0, ...(TokenDeMail | 0)[]]): string {
   return paths.map((p) => (p === 0 ? "0" : emailToken(p))).join(" ");
 }

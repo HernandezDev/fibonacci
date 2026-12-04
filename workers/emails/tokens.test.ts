@@ -26,6 +26,18 @@ describe("emailToken", () => {
     expect(emailToken("colors.primary.border")).toBe("rgba(255, 255, 255, 0.1)");
   });
 
+  it("acepta un color con /NN", () => {
+    expect(emailToken("colors.heading/20")).toBe("rgba(0, 32, 69, 0.2)");
+    expect(emailToken("colors.white/100")).toBe("#ffffff");
+    expect(emailToken("colors.red.600/50")).toMatch(/^rgba\(\d+, \d+, \d+, 0\.5\)$/);
+    expect(emailTokens("spacing.2", "colors.white/70")).toBe("8px rgba(255, 255, 255, 0.7)");
+  });
+
+  it("tira error con una opacidad fuera de 0 a 100 o no entera", () => {
+    expect(() => emailToken("colors.white/150")).toThrow(/entero de 0 a 100/);
+    expect(() => emailToken("colors.white/2.5")).toThrow(/entero de 0 a 100/);
+  });
+
   it("pasa la sintaxis de espacios a rgba() con comas", () => {
     // Una de las sombras del preset: `0 1px 3px 0 rgb(0 0 0 / 0.1), ...`.
     expect(emailToken("shadows.sm")).not.toMatch(/\/|oklch|var\(/);
