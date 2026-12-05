@@ -26,7 +26,7 @@ export function MailBase({ vistaPrevia, children }: Props) {
             style={{
               color: token("colors.heading"),
               fontSize: token("fontSizes.lg"),
-              fontWeight: 600,
+              fontWeight: token("fontWeights.semibold"),
               margin: lados(0, 0, "spacing.4"),
             }}
           >
