@@ -26,5 +26,8 @@ describe("CampoContrasena", () => {
     expect(html).toContain('for="clave"');
     expect(html).toContain('aria-describedby="clave-error"');
     expect(html).toContain('aria-invalid="true"');
+    // El mensaje lleva el ícono, oculto para los lectores de pantalla.
+    expect(html).toMatch(/id="clave-error"[^>]*><svg[^>]*aria-hidden="true"/);
+    expect(html).toContain("Muy corta");
   });
 });
