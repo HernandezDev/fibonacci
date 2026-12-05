@@ -1,8 +1,4 @@
-import {
-  EyeIcon,
-  EyeSlashIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react/ssr";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import {
   useId,
   useState,
@@ -13,6 +9,7 @@ import {
 import { css, cx, sva } from "styled-system/css";
 
 import { Button } from "./Button";
+import { MensajeDeError } from "./MensajeDeError";
 
 // Campo de formulario: etiqueta, control y error. Lo común a todos los campos
 // (la etiqueta asociada al control, el error enlazado con `aria-describedby`,
@@ -27,20 +24,13 @@ import { Button } from "./Button";
 // `minLength`, `pattern`), pero su mensaje se muestra acá, debajo del campo y
 // con el estilo de los errores, en vez del globo del navegador (ver `useCampo`).
 const campo = sva({
-  slots: ["raiz", "etiqueta", "control", "error"],
+  slots: ["raiz", "etiqueta", "control"],
   base: {
     raiz: { display: "flex", gap: "1" },
     etiqueta: { textStyle: "detalle", color: "heading", _disabled: { opacity: 0.5 } },
     control: {
       _focusVisible: { outline: "2px solid", outlineColor: "primary", outlineOffset: "2px" },
       _disabled: { opacity: 0.5 },
-    },
-    error: {
-      display: "flex",
-      alignItems: "flex-start",
-      gap: "1.5",
-      textStyle: "detalle",
-      color: "danger",
     },
   },
   variants: {
@@ -146,21 +136,6 @@ function useCampo<E extends Control>(
   };
 }
 
-// El mensaje de error debajo del campo, con su ícono.
-function Mensaje({ id, clase, texto }: { id: string; clase: string; texto: string }) {
-  return (
-    <p id={id} role="alert" className={clase}>
-      <WarningCircleIcon
-        aria-hidden
-        size={16}
-        weight="bold"
-        className={css({ flexShrink: 0, mt: "0.5" })}
-      />
-      {texto}
-    </p>
-  );
-}
-
 export function CampoSelect({
   etiqueta,
   error,
@@ -186,7 +161,7 @@ export function CampoSelect({
       <select {...control} className={c.control} {...props}>
         {children}
       </select>
-      {mensaje && <Mensaje id={idError} clase={c.error} texto={mensaje} />}
+      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
     </div>
   );
 }
@@ -215,7 +190,7 @@ export function CampoTexto({
         {etiqueta}
       </label>
       <input {...control} className={c.control} {...props} />
-      {mensaje && <Mensaje id={idError} clase={c.error} texto={mensaje} />}
+      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
     </div>
   );
 }
@@ -273,7 +248,7 @@ export function CampoContrasena({
           {visible ? <EyeSlashIcon size={20} aria-hidden /> : <EyeIcon size={20} aria-hidden />}
         </Button>
       </div>
-      {mensaje && <Mensaje id={idError} clase={c.error} texto={mensaje} />}
+      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
     </div>
   );
 }

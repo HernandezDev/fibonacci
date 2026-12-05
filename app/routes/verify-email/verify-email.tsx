@@ -3,6 +3,7 @@ import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
 import { CampoTexto } from "~/components/Campo";
+import { MensajeDeError } from "~/components/MensajeDeError";
 import { PantallaDeAcceso } from "~/components/PantallaDeAcceso";
 import { authClient } from "~/lib/auth-client";
 import { mensajeDeErrorAuth } from "~/lib/errores-auth";
@@ -77,9 +78,7 @@ export default function VerifyEmail({
           className={css({ "& input": { letterSpacing: "otp" } })}
         />
         {actionData && "error" in actionData && (
-          <p role="alert" className={css({ color: "danger" })}>
-            {actionData.error}
-          </p>
+          <MensajeDeError>{actionData.error}</MensajeDeError>
         )}
         {actionData && "aviso" in actionData && (
           <p role="status">{actionData.aviso}</p>

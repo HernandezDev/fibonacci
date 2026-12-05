@@ -3,6 +3,7 @@ import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
 import { CampoContrasena, CampoTexto } from "~/components/Campo";
+import { MensajeDeError } from "~/components/MensajeDeError";
 import { PantallaDeAcceso } from "~/components/PantallaDeAcceso";
 import { authClient } from "~/lib/auth-client";
 import { mensajeDeErrorAuth } from "~/lib/errores-auth";
@@ -79,9 +80,7 @@ export default function ResetPassword({
           maxLength={128}
         />
         {actionData?.error && (
-          <p role="alert" className={css({ color: "danger" })}>
-            {actionData.error}
-          </p>
+          <MensajeDeError>{actionData.error}</MensajeDeError>
         )}
         <Button
           type="submit"

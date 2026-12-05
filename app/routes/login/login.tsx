@@ -3,6 +3,7 @@ import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
 import { CampoContrasena, CampoTexto } from "~/components/Campo";
+import { MensajeDeError } from "~/components/MensajeDeError";
 import { PantallaDeAcceso } from "~/components/PantallaDeAcceso";
 import { authClient } from "~/lib/auth-client";
 import { mensajeDeErrorAuth, mensajeDeErrorGoogle } from "~/lib/errores-auth";
@@ -61,9 +62,9 @@ export default function Login({ actionData }: Route.ComponentProps) {
       )}
       <GoogleSignInButton />
       {errorDeGoogle && (
-        <p role="alert" className={css({ mt: "4", color: "danger" })}>
+        <MensajeDeError className={css({ mt: "4" })}>
           {mensajeDeErrorGoogle(errorDeGoogle)}
-        </p>
+        </MensajeDeError>
       )}
 
       <p
@@ -94,9 +95,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
           required
         />
         {actionData?.error && (
-          <p role="alert" className={css({ color: "danger" })}>
-            {actionData.error}
-          </p>
+          <MensajeDeError>{actionData.error}</MensajeDeError>
         )}
         <Button
           type="submit"

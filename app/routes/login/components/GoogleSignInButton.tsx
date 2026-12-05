@@ -3,6 +3,7 @@ import { useState } from "react";
 import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
+import { MensajeDeError } from "~/components/MensajeDeError";
 import { authClient } from "~/lib/auth-client";
 
 // Con Google no hay diferencia entre registrarse e iniciar sesión: si la cuenta
@@ -43,9 +44,7 @@ export function GoogleSignInButton() {
         Continuar con Google
       </Button>
       {error && (
-        <p role="alert" className={css({ mt: "4", color: "danger" })}>
-          {error}
-        </p>
+        <MensajeDeError className={css({ mt: "4" })}>{error}</MensajeDeError>
       )}
     </div>
   );
