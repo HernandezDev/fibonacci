@@ -78,7 +78,7 @@ export function MailBase({ vistaPrevia, children }: Props) {
                 contenedor, y no el negro por defecto. */}
             <Container style={{ maxWidth: ANCHO, padding: token("spacing.4"), color: token("colors.primary.text") }}>
               <Text style={{ color: token("colors.primary.text.muted"), fontSize: token("fontSizes.xs"), margin: 0 }}>
-                Recibiste este mail porque usás fibonacci.com.ar. No respondas a esta dirección: nadie la lee.
+                Recibiste este mail porque usás fibonacci.com.ar. No lo respondas: nadie lee esta casilla.
               </Text>
             </Container>
           </Section>
