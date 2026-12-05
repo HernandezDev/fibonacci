@@ -58,6 +58,18 @@ Neon tiene dos ramas: `dev` (desarrollo y pruebas) y `production` (la que usa la
 
 Los scripts `:prod` muestran el host de la base (nunca el usuario ni la contraseña) y preguntan `¿Confirmar? (s/N)`. Solo sigue con `s`; Enter o cualquier otra cosa cancela sin tocar nada. Sin una terminal interactiva (por ejemplo, en CI) se cancelan solos.
 
+### `npm run db:generate`
+
+Crea una migración nueva en `drizzle/` a partir de los cambios en el esquema (`workers/db/`). Compara el esquema con el último snapshot de `drizzle/meta`, así que no se conecta a la base ni toca ninguna rama.
+
+Correrlo cada vez que se cambia una tabla en `workers/db/`, y commitear la migración (con `drizzle/meta`) junto con ese cambio. Revisar el SQL generado antes de aplicarlo. Si renombraste una columna o una tabla, el comando pregunta si es un renombre o una nueva: elegir "nueva" borra la vieja y sus datos. Las migraciones escritas a mano (`--custom`, como las exclusion constraints) no se borran ni se repiten.
+
+### `npm run db:migrate`
+
+Aplica en `dev` las migraciones de `drizzle/` que todavía no tiene (`drizzle-kit migrate` con `drizzle.config.ts`, que lee `DATABASE_URL`). No pide confirmación.
+
+Correrlo después de `npm run db:generate`, para probar el cambio de esquema antes de llevarlo a producción, y también al bajar cambios de otro que traigan migraciones nuevas: si no, la app local falla con errores como `relation "..." does not exist`. Las migraciones ya aplicadas se saltean, así que se puede correr sin miedo.
+
 ### `npm run db:migrate:prod`
 
 Aplica en **producción** las migraciones de `drizzle/` que todavía no tiene. Es el equivalente de `npm run db:migrate` (que migra `dev`) para la rama `production`.
