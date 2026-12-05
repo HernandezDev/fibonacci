@@ -26,57 +26,62 @@ export function MailBase({ vistaPrevia, children }: Props) {
     <Html lang="es">
       <Head />
       <Preview>{vistaPrevia}</Preview>
-      <Body style={{ backgroundColor: token("colors.mist.200"), fontFamily: fuente, margin: 0 }}>
-        <Section style={{ backgroundColor: token("colors.primary") }}>
-          <Container style={{ maxWidth: ANCHO, padding: token("spacing.4") }}>
-            <Text
-              style={{
-                color: token("colors.primary.text"),
-                fontSize: token("fontSizes.lg"),
-                fontWeight: token("fontWeights.semibold"),
-                margin: 0,
-              }}
-            >
-              {/* Como el `Logo` de la app, con la F como ícono de función. Va
-                el carácter ƒ y no el ícono de Phosphor: los clientes de correo
-                no muestran SVG. */}
-              Instituto{" "}
-              <span
+      <Body style={{ fontFamily: fuente, margin: 0 }}>
+        {/* El fondo va en esta tabla de ancho completo y no en `<body>`:
+            algunos clientes descartan los estilos de `<body>`. Envuelve todo,
+            así sigue siendo el fondo del mail. */}
+        <Section style={{ backgroundColor: token("colors.mist.200") }}>
+          <Section style={{ backgroundColor: token("colors.primary") }}>
+            <Container style={{ maxWidth: ANCHO, padding: token("spacing.4") }}>
+              <Text
                 style={{
-                  fontSize: token("fontSizes.2xl"),
-                  // Que la letra más grande no agrande la línea.
-                  lineHeight: token("lineHeights.none"),
+                  color: token("colors.primary.text"),
+                  fontSize: token("fontSizes.lg"),
+                  fontWeight: token("fontWeights.semibold"),
+                  margin: 0,
                 }}
               >
-                ƒ
-              </span>
-              ibonacci
-            </Text>
-          </Container>
-        </Section>
-        <Container style={{ maxWidth: ANCHO, padding: lados("spacing.6", "spacing.4") }}>
-          <Section
-            style={{
-              backgroundColor: token("colors.white"),
-              border: token("borders.tarjeta"),
-              borderRadius: token("radii.lg"),
-              padding: token("spacing.6"),
-              color: token("colors.text"),
-            }}
-          >
-            {children}
+                {/* Como el `Logo` de la app, con la F como ícono de función. Va
+                  el carácter ƒ y no el ícono de Phosphor: los clientes de correo
+                  no muestran SVG. */}
+                Instituto{" "}
+                <span
+                  style={{
+                    fontSize: token("fontSizes.2xl"),
+                    // Que la letra más grande no agrande la línea.
+                    lineHeight: token("lineHeights.none"),
+                  }}
+                >
+                  ƒ
+                </span>
+                ibonacci
+              </Text>
+            </Container>
           </Section>
-        </Container>
-        <Section style={{ backgroundColor: token("colors.primary") }}>
-          {/* El texto va en `primary.text.muted`, como los secundarios del
-              footer de la landing. Lleva transparencia (`rgba()`), que Outlook
-              clásico ignora: ahí hereda el `primary.text` (blanco) de este
-              contenedor, y no el negro por defecto. */}
-          <Container style={{ maxWidth: ANCHO, padding: token("spacing.4"), color: token("colors.primary.text") }}>
-            <Text style={{ color: token("colors.primary.text.muted"), fontSize: token("fontSizes.xs"), margin: 0 }}>
-              Recibiste este mail porque usás fibonacci.com.ar. No respondas a esta dirección: nadie la lee.
-            </Text>
+          <Container style={{ maxWidth: ANCHO, padding: lados("spacing.6", "spacing.4") }}>
+            <Section
+              style={{
+                backgroundColor: token("colors.white"),
+                border: token("borders.tarjeta"),
+                borderRadius: token("radii.lg"),
+                padding: token("spacing.6"),
+                color: token("colors.text"),
+              }}
+            >
+              {children}
+            </Section>
           </Container>
+          <Section style={{ backgroundColor: token("colors.primary") }}>
+            {/* El texto va en `primary.text.muted`, como los secundarios del
+                footer de la landing. Lleva transparencia (`rgba()`), que Outlook
+                clásico ignora: ahí hereda el `primary.text` (blanco) de este
+                contenedor, y no el negro por defecto. */}
+            <Container style={{ maxWidth: ANCHO, padding: token("spacing.4"), color: token("colors.primary.text") }}>
+              <Text style={{ color: token("colors.primary.text.muted"), fontSize: token("fontSizes.xs"), margin: 0 }}>
+                Recibiste este mail porque usás fibonacci.com.ar. No respondas a esta dirección: nadie la lee.
+              </Text>
+            </Container>
+          </Section>
         </Section>
       </Body>
     </Html>
