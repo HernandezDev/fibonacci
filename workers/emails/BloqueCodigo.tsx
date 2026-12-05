@@ -15,8 +15,8 @@ export function BloqueCodigo({ codigo, minutos }: Props) {
           color: token("colors.heading"),
           fontSize: token("fontSizes.3xl"),
           lineHeight: token("lineHeights.tight"),
-          fontWeight: 600,
-          letterSpacing: "0.2em",
+          fontWeight: token("fontWeights.semibold"),
+          letterSpacing: token("letterSpacings.otp"),
           margin: lados("spacing.4", 0),
         }}
       >

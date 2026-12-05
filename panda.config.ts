@@ -44,6 +44,9 @@ export default defineConfig({
               '"Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
           },
         },
+        letterSpacings: {
+          otp: { value: '0.2em' },
+        },
       },
       // Roles semánticos: lo que usan los componentes. Solo modo claro por ahora;
       // para sumar el oscuro, pasar cada valor a { base, _osDark }.
