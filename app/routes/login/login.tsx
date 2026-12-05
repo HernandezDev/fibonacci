@@ -53,7 +53,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
   const contrasenaCambiada = searchParams.get("contrasena") === "cambiada";
 
   return (
-    <PantallaDeAcceso titulo="Iniciar sesión" logo>
+    <PantallaDeAcceso titulo="Iniciar sesión">
       {contrasenaCambiada && (
         <p role="status" className={css({ mt: "4" })}>
           Listo, cambiaste tu contraseña. Ya podés entrar con la nueva.
