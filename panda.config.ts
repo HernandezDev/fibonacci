@@ -44,6 +44,9 @@ export default defineConfig({
               '"Inter Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
           },
         },
+        letterSpacings: {
+          otp: { value: '0.2em' },
+        },
       },
       // Roles semánticos: lo que usan los componentes. Solo modo claro por ahora;
       // para sumar el oscuro, pasar cada valor a { base, _osDark }.
@@ -82,8 +85,11 @@ export default defineConfig({
         // Bordes completos (ancho, estilo y color). Semántico porque usa el rol
         // `colors.border`: si se suma el modo oscuro, lo sigue solo.
         borders: {
-          // Borde fino de una superficie (hoy, la caja de los mails).
+          // Borde fino de una superficie.
           base: { value: '1px solid {colors.border}' },
+          // Borde de una tarjeta, un poco más marcado que `base` (hoy, la caja
+          // de los mails).
+          tarjeta: { value: '1px solid {colors.mist.300}' },
         },
       },
       // Tipografía reutilizable: `css({ textStyle: "titulo" })`. Solo tamaño,

@@ -96,7 +96,8 @@ export const usuarios = new Hono<{ Bindings: Env }>()
         );
       }
 
-      await createAuth(c.env, c.var.db, c.req.raw).api.setRole({
+      const auth = createAuth(c.env, c.var.db, c.req.raw, c.executionCtx);
+      await auth.api.setRole({
         body: { userId: id, role: siguientesRoles },
         headers: c.req.raw.headers,
       });

@@ -17,7 +17,7 @@ const app = new Hono<{ Bindings: Env }>()
   // las cuentas y sesiones nuevas.
   .on(["GET", "POST"], "/auth/*", conDatosRegionales, (c) =>
     withDb(c.env, c.executionCtx, (db) =>
-      handleAuth(c.env, db, c.req.raw, {
+      handleAuth(c.env, db, c.req.raw, c.executionCtx, {
         pais: c.var.pais,
         zonaHoraria: c.var.zonaHoraria,
       }),
