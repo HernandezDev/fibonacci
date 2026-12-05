@@ -1,10 +1,11 @@
 import { ListIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Outlet, redirect, useNavigate } from "react-router";
 import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
 import { Drawer } from "~/components/Drawer";
+import { MenúFijoLateral } from "~/components/MenúFijoLateral";
 import { useSeleccion } from "~/lib/seleccion-contexto";
 import { cerrarSesion, sesionContext } from "~/lib/sesion";
 import { esRol, rolesDe, type Rol } from "~/shared/permisos";
@@ -12,6 +13,23 @@ import { esRol, rolesDe, type Rol } from "~/shared/permisos";
 import type { Route } from "./+types/rol";
 import { SelectorDeRol } from "./components/SelectorDeRol";
 import { seccionesPara } from "./secciones";
+
+// Coincide con el breakpoint `lg` de Panda CSS.
+const CONSULTA_ESCRITORIO = "(min-width: 64rem)";
+
+function suscribirseAlBreakpoint(onChange: () => void) {
+  const mediaQuery = window.matchMedia(CONSULTA_ESCRITORIO);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+function obtenerEscritorio() {
+  return window.matchMedia(CONSULTA_ESCRITORIO).matches;
+}
+
+function useEscritorio() {
+  return useSyncExternalStore(suscribirseAlBreakpoint, obtenerEscritorio, () => false);
+}
 
 // Layout de los paneles `/alumno`, `/profesor` y `/admin` (el mismo módulo en
 // las tres rutas). El rol activo es el primer tramo de la URL, así que no se
@@ -43,9 +61,14 @@ export function shouldRevalidate() {
 }
 
 export default function PanelDeRol({ loaderData }: Route.ComponentProps) {
+  const escritorio = useEscritorio();
   const [abierto, setAbierto] = useState(false);
   const navigate = useNavigate();
   const { descartar } = useSeleccion();
+
+  useEffect(() => {
+    if (escritorio) setAbierto(false);
+  }, [escritorio]);
 
   function cambiarRol(rol: Rol) {
     setAbierto(false);
@@ -59,52 +82,67 @@ export default function PanelDeRol({ loaderData }: Route.ComponentProps) {
     navigate("/login");
   }
 
+  const secciones = seccionesPara(loaderData.rol);
+  const contenidoMenu = (
+    <>
+      <SelectorDeRol
+        roles={loaderData.roles}
+        activo={loaderData.rol}
+        alCambiar={cambiarRol}
+      />
+      <div className={css({ px: "1", mt: "4" })}>
+        <Button
+          variant="secondary"
+          onClick={salir}
+          className={css({ display: "inline-flex", w: "full", gap: "2", justifyContent: "center" })}
+        >
+          <SignOutIcon size={20} weight="bold" />
+          Cerrar sesión
+        </Button>
+      </div>
+    </>
+  );
+
   return (
     <>
-      <header
-        className={css({
-          display: "flex",
-          alignItems: "center",
-          px: { base: "3", md: "6" },
-          py: "2",
-          borderBottom: "1px solid",
-          borderColor: "border",
-        })}
-      >
-        <Button
-          variant="icon"
-          className={css({ display: "inline-flex" })}
-          onClick={() => setAbierto(true)}
-          aria-label="Abrir menú"
+      {escritorio && (
+        <MenúFijoLateral sections={secciones}>{contenidoMenu}</MenúFijoLateral>
+      )}
+
+      <div className={css({ ml: { base: "0", lg: "20rem" } })}>
+        <header
+          className={css({
+            display: { base: "flex", lg: "none" },
+            alignItems: "center",
+            px: { base: "3", md: "6" },
+            py: "2",
+            borderBottom: "1px solid",
+            borderColor: "border",
+          })}
         >
-          <ListIcon size={24} weight="bold" />
-        </Button>
-      </header>
-
-      <Drawer
-        open={abierto}
-        onClose={() => setAbierto(false)}
-        sections={seccionesPara(loaderData.rol)}
-      >
-        <SelectorDeRol
-          roles={loaderData.roles}
-          activo={loaderData.rol}
-          alCambiar={cambiarRol}
-        />
-        <div className={css({ px: "1", mt: "4" })}>
           <Button
-            variant="secondary"
-            onClick={salir}
-            className={css({ display: "inline-flex", w: "full", gap: "2", justifyContent: "center" })}
+            variant="icon"
+            className={css({ display: "inline-flex" })}
+            onClick={() => setAbierto(true)}
+            aria-label="Abrir menú"
           >
-            <SignOutIcon size={20} weight="bold" />
-            Cerrar sesión
+            <ListIcon size={24} weight="bold" />
           </Button>
-        </div>
-      </Drawer>
+        </header>
 
-      {/* Acá React Router pinta la ruta hija que corresponda a la URL. */}
-      <Outlet />
+        {/* Acá React Router pinta la ruta hija que corresponda a la URL. */}
+        <Outlet />
+      </div>
+
+      {!escritorio && (
+        <Drawer
+          open={abierto}
+          onClose={() => setAbierto(false)}
+          sections={secciones}
+        >
+          {contenidoMenu}
+        </Drawer>
+      )}
     </>
   );
 }
