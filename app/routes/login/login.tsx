@@ -2,7 +2,7 @@ import { Form, Link, redirect, useNavigation, useSearchParams } from "react-rout
 import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
-import { CampoTexto } from "~/components/Campo";
+import { CampoContrasena, CampoTexto } from "~/components/Campo";
 import { PantallaDeAcceso } from "~/components/PantallaDeAcceso";
 import { authClient } from "~/lib/auth-client";
 import { mensajeDeErrorAuth, mensajeDeErrorGoogle } from "~/lib/errores-auth";
@@ -87,10 +87,9 @@ export default function Login({ actionData }: Route.ComponentProps) {
           required
           defaultValue={searchParams.get("email") ?? undefined}
         />
-        <CampoTexto
+        <CampoContrasena
           etiqueta="Contraseña"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
         />

@@ -1,5 +1,8 @@
-import { useId, type ComponentProps, type ReactNode } from "react";
-import { cx, sva } from "styled-system/css";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { css, cx, sva } from "styled-system/css";
+
+import { Button } from "./Button";
 
 // Campo de formulario: etiqueta, control y error. Lo común a todos los campos
 // (la etiqueta asociada al control, el error enlazado con `aria-describedby`,
@@ -37,6 +40,17 @@ const campo = sva({
           // `error`). No `_invalid`: en Panda incluye `:invalid`, y un campo
           // `required` vacío ya es `:invalid` antes de escribir nada.
           "&[aria-invalid=true]": { borderColor: "danger" },
+          // Autocompletado: Chrome pinta el fondo de azul y Firefox de
+          // amarillo, con `!important`, así que `bg` no alcanza. Una sombra
+          // interior del color de la caja lo tapa, y el texto vuelve al suyo.
+          // `filter: none` por las versiones de Firefox que lo tiñen con un
+          // filtro. `:-webkit-autofill` es el nombre que usa Safari.
+          "&:is(:autofill, :-webkit-autofill)": {
+            boxShadow: "inset 0 0 0 1000px token(colors.bg)",
+            WebkitTextFillColor: "token(colors.text)",
+            caretColor: "token(colors.text)",
+            filter: "none",
+          },
         },
       },
     },
@@ -107,6 +121,62 @@ export function CampoTexto({
         {etiqueta}
       </label>
       <input id={idControl} {...aria} className={c.control} {...props} />
+      {error && (
+        <p id={idError} role="alert" className={c.error}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Contraseña con un botón para mostrarla u ocultarla (el ojo). El botón
+// cambia el `type` entre `password` y `text`; `aria-pressed` y la etiqueta
+// dicen el estado a los lectores de pantalla. No envía el formulario (`Button`
+// es `type="button"`).
+export function CampoContrasena({
+  etiqueta,
+  error,
+  className,
+  id,
+  ...props
+}: Comunes & Omit<ComponentProps<"input">, "className" | "type">) {
+  const { idControl, idError, aria } = useIds(id, error);
+  const [visible, setVisible] = useState(false);
+  const c = campo({ tipo: "caja" });
+  const accion = visible ? "Ocultar contraseña" : "Mostrar contraseña";
+  return (
+    <div className={cx(c.raiz, className)}>
+      <label htmlFor={idControl} data-disabled={props.disabled || undefined} className={c.etiqueta}>
+        {etiqueta}
+      </label>
+      <div className={css({ position: "relative" })}>
+        <input
+          id={idControl}
+          type={visible ? "text" : "password"}
+          {...aria}
+          // Lugar a la derecha para el botón.
+          className={cx(c.control, css({ pr: "12" }))}
+          {...props}
+        />
+        <Button
+          variant="icon"
+          aria-label={accion}
+          aria-pressed={visible}
+          title={accion}
+          onClick={() => setVisible((v) => !v)}
+          disabled={props.disabled}
+          className={css({
+            display: "inline-flex",
+            position: "absolute",
+            right: "1",
+            top: "50%",
+            transform: "translateY(-50%)",
+          })}
+        >
+          {visible ? <EyeSlashIcon size={20} aria-hidden /> : <EyeIcon size={20} aria-hidden />}
+        </Button>
+      </div>
       {error && (
         <p id={idError} role="alert" className={c.error}>
           {error}

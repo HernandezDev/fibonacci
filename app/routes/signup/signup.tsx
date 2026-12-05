@@ -2,7 +2,7 @@ import { Form, Link, redirect, useNavigation } from "react-router";
 import { css } from "styled-system/css";
 
 import { Button } from "~/components/Button";
-import { CampoTexto } from "~/components/Campo";
+import { CampoContrasena, CampoTexto } from "~/components/Campo";
 import { PantallaDeAcceso } from "~/components/PantallaDeAcceso";
 import { authClient } from "~/lib/auth-client";
 import { mensajeDeErrorAuth } from "~/lib/errores-auth";
@@ -56,10 +56,9 @@ export default function Signup({ actionData }: Route.ComponentProps) {
           autoComplete="email"
           required
         />
-        <CampoTexto
+        <CampoContrasena
           etiqueta="Contraseña (8 caracteres o más)"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}
