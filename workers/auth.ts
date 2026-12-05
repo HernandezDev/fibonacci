@@ -6,7 +6,7 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { oAuthProxy } from "better-auth/plugins/oauth-proxy";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
-import { createElement } from "react";
+import { type ComponentType, createElement } from "react";
 
 import { ac, roles } from "../app/shared/permisos";
 import { esPais, esZonaHoraria, FORMATOS_HORA } from "../app/shared/regional";
@@ -14,10 +14,12 @@ import type { Db } from "./pg-client";
 import * as schema from "./db";
 import { enviarMail } from "./email";
 import { armarMail } from "./emails/armar";
-import Codigo, {
-  asuntoDelCodigo,
-  type TipoDeCodigo,
-} from "./emails/plantillas/codigo";
+import RecuperacionContrasena, {
+  asunto as asuntoRecuperacion,
+} from "./emails/plantillas/recuperacion-contrasena";
+import VerificacionEmail, {
+  asunto as asuntoVerificacion,
+} from "./emails/plantillas/verificacion-email";
 import { editarPerfil } from "./validaciones/perfil";
 
 // Login en las previews con `oauth-proxy`. Google no acepta comodines en las
@@ -80,13 +82,27 @@ export function destinoPermitido(destino: URL, origen: URL) {
 // Códigos por mail (plugin `emailOTP`): solo para verificar el email al
 // registrarse y para recuperar la contraseña. El ingreso con código, sin
 // contraseña, no se usa: su endpoint se cierra en `hooks.before`.
+// Cada tipo de código de Better Auth que se usa, con su mail.
 const MINUTOS_DEL_CODIGO = 5;
-const TIPOS_DE_CODIGO: readonly string[] = [
-  "email-verification",
-  "forget-password",
-] satisfies TipoDeCodigo[];
+const MAILS_DE_CODIGO = {
+  "email-verification": {
+    Plantilla: VerificacionEmail,
+    asunto: asuntoVerificacion,
+  },
+  "forget-password": {
+    Plantilla: RecuperacionContrasena,
+    asunto: asuntoRecuperacion,
+  },
+} satisfies Record<
+  string,
+  {
+    Plantilla: ComponentType<{ codigo: string; minutos: number }>;
+    asunto: string;
+  }
+>;
+type TipoDeCodigo = keyof typeof MAILS_DE_CODIGO;
 const esTipoDeCodigo = (tipo: unknown): tipo is TipoDeCodigo =>
-  typeof tipo === "string" && TIPOS_DE_CODIGO.includes(tipo);
+  typeof tipo === "string" && Object.hasOwn(MAILS_DE_CODIGO, tipo);
 
 async function enviarCodigo(
   env: Env,
@@ -94,10 +110,11 @@ async function enviarCodigo(
   tipo: TipoDeCodigo,
   codigo: string,
 ) {
+  const { Plantilla, asunto } = MAILS_DE_CODIGO[tipo];
   const mail = await armarMail(
-    createElement(Codigo, { tipo, codigo, minutos: MINUTOS_DEL_CODIGO }),
+    createElement(Plantilla, { codigo, minutos: MINUTOS_DEL_CODIGO }),
   );
-  await enviarMail(env, { para, asunto: asuntoDelCodigo(tipo), ...mail });
+  await enviarMail(env, { para, asunto, ...mail });
 }
 
 // Rol de toda cuenta nueva, con Google o con email.
