@@ -5,11 +5,11 @@ import { css } from "styled-system/css";
 import { grid, hstack, vstack } from "styled-system/patterns";
 
 import { Avatar } from "~/components/Avatar";
+import { CampoSelect, CampoTexto } from "~/components/Campo";
 import { Card, CardTitulo } from "~/components/Card";
 import { api, controlarAcceso, mensajeDeError } from "~/lib/api";
 
 import type { Route } from "./+types/profesores";
-import { CampoSelect, CampoTexto } from "./components/Campo";
 import { FilaMateria } from "./components/FilaMateria";
 
 export function meta() {

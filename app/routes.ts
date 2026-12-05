@@ -18,7 +18,12 @@ export default [
   // Todo lo demás es SPA y va dentro de este layout (ver `spa.tsx`).
   layout("routes/spa/spa.tsx", [
     route("home", "routes/home/home.tsx"),
+    // Acceso: las URL van en inglés (lo más común), los textos en español.
     route("login", "routes/login/login.tsx"),
+    route("signup", "routes/signup/signup.tsx"),
+    route("verify-email", "routes/verify-email/verify-email.tsx"),
+    route("forgot-password", "routes/forgot-password/forgot-password.tsx"),
+    route("reset-password", "routes/reset-password/reset-password.tsx"),
     // Un panel por rol, todos con el mismo layout (`rol.tsx`, con el Drawer).
     // El rol activo es el primer tramo de la URL. Las secciones de cada uno se
     // suman acá y en `routes/rol/secciones.ts`.

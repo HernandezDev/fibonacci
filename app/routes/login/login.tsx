@@ -1,10 +1,13 @@
-import { redirect } from "react-router";
+import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import { css } from "styled-system/css";
 
-import { Card, CardTitulo } from "~/components/Card";
-import { DiagonalDashBackground } from "~/components/DiagonalDashBackground";
-import { Logo } from "~/components/Logo";
-import { sesionContext } from "~/lib/sesion";
+import { Button } from "~/components/Button";
+import { CampoContrasena, CampoTexto } from "~/components/Campo";
+import { MensajeDeError } from "~/components/MensajeDeError";
+import { PantallaDeAcceso } from "~/components/PantallaDeAcceso";
+import { authClient } from "~/lib/auth-client";
+import { mensajeDeErrorAuth, mensajeDeErrorGoogle } from "~/lib/errores-auth";
+import { olvidarSesion, sesionContext } from "~/lib/sesion";
 
 import type { Route } from "./+types/login";
 import { GoogleSignInButton } from "./components/GoogleSignInButton";
@@ -20,41 +23,106 @@ export async function clientLoader({ context }: Route.ClientLoaderArgs) {
   return null;
 }
 
-export default function Login() {
+export async function clientAction({ request }: Route.ClientActionArgs) {
+  const form = await request.formData();
+  const email = String(form.get("email") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+
+  const { error } = await authClient.signIn.email({ email, password });
+  if (error) {
+    // La contraseña es correcta pero falta confirmar el email: se manda un
+    // código nuevo (el del registro puede haber vencido) y se pide ahí.
+    if (error.code === "EMAIL_NOT_VERIFIED") {
+      await authClient.emailOtp.sendVerificationOtp({
+        email,
+        type: "email-verification",
+      });
+      return redirect(`/verify-email?${new URLSearchParams({ email })}`);
+    }
+    return { error: mensajeDeErrorAuth(error) };
+  }
+  // La sesión guardada en memoria es la de antes de entrar.
+  olvidarSesion();
+  return redirect("/home");
+}
+
+export default function Login({ actionData }: Route.ComponentProps) {
+  const [searchParams] = useSearchParams();
+  const enviando = useNavigation().state !== "idle";
+  // Google vuelve acá con `?error=` si no pudo iniciar sesión.
+  const errorDeGoogle = searchParams.get("error");
+  const contrasenaCambiada = searchParams.get("contrasena") === "cambiada";
+
   return (
-    <>
-      <DiagonalDashBackground />
-      {/* El fondo es una capa fija con `zIndex: 1` por encima de la página
-          (como en la landing): la card va arriba para que no la cruce. */}
-      <main
+    <PantallaDeAcceso titulo="Iniciar sesión">
+      {contrasenaCambiada && (
+        <p role="status" className={css({ mt: "4" })}>
+          Listo, cambiaste tu contraseña. Ya podés entrar con la nueva.
+        </p>
+      )}
+      <GoogleSignInButton />
+      {errorDeGoogle && (
+        <MensajeDeError className={css({ mt: "4" })}>
+          {mensajeDeErrorGoogle(errorDeGoogle)}
+        </MensajeDeError>
+      )}
+
+      <p
         className={css({
-          position: "relative",
-          zIndex: "2",
-          minH: "100dvh",
-          display: "grid",
-          placeItems: "center",
-          px: "4",
-          py: "12",
+          mt: "6",
+          textAlign: "center",
+          textStyle: "detalle",
         })}
       >
-        <Card tipo="panel" className={css({ w: "full", maxW: "sm", p: "8" })}>
-          {/* `Logo` no recibe `className`: se centra con un contenedor. */}
-          <div className={css({ display: "flex", justifyContent: "center" })}>
-            <Logo size="lg" />
-          </div>
-          <CardTitulo
-            nivel={1}
-            className={css({ mt: "6", fontSize: "2xl", fontWeight: "bold" })}
-          >
-            Iniciar sesión
-          </CardTitulo>
-          <GoogleSignInButton />
-          <p className={css({ mt: "4", textStyle: "detalle" })}>
-            Entrá con tu cuenta de Google para reservar tus clases de
-            matemática.
-          </p>
-        </Card>
-      </main>
-    </>
+        o con tu email
+      </p>
+      <Form
+        method="post"
+        className={css({ mt: "4", display: "flex", flexDir: "column", gap: "4" })}
+      >
+        <CampoTexto
+          etiqueta="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          defaultValue={searchParams.get("email") ?? undefined}
+        />
+        <CampoContrasena
+          etiqueta="Contraseña"
+          name="password"
+          autoComplete="current-password"
+          required
+        />
+        {actionData?.error && (
+          <MensajeDeError>{actionData.error}</MensajeDeError>
+        )}
+        <Button
+          type="submit"
+          disabled={enviando}
+          className={css({ display: "flex", w: "full" })}
+        >
+          {enviando ? "Entrando…" : "Iniciar sesión"}
+        </Button>
+      </Form>
+
+      <div
+        className={css({
+          mt: "6",
+          display: "flex",
+          justifyContent: "space-between",
+          gap: "4",
+          flexWrap: "wrap",
+          textStyle: "detalle",
+        })}
+      >
+        <Link to="/forgot-password" className={css({ textDecoration: "underline" })}>
+          ¿Olvidaste tu contraseña?
+        </Link>
+        <Link to="/signup" className={css({ textDecoration: "underline" })}>
+          Crear cuenta
+        </Link>
+      </div>
+    </PantallaDeAcceso>
   );
 }
