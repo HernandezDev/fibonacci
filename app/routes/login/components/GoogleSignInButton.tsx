@@ -14,10 +14,12 @@ export function GoogleSignInButton() {
   async function signIn() {
     setPending(true);
     setError(null);
-    // Si sale bien, el navegador se va a Google y vuelve a `/home`.
+    // Si sale bien, el navegador se va a Google y vuelve a `/home`. Si Google
+    // no puede iniciar la sesión, vuelve a `/login` con `?error=`.
     const { error } = await authClient.signIn.social({
       provider: "google",
       callbackURL: "/home",
+      errorCallbackURL: "/login",
     });
     if (error) {
       setError("No se pudo iniciar sesión con Google. Probá de nuevo.");

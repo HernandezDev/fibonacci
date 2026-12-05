@@ -9,8 +9,7 @@ import { cx, sva } from "styled-system/css";
 //   con borde.
 // Un tipo de control sin caja (por ejemplo, una casilla en línea) sería otra
 // variante. Un componente por elemento sobre la misma receta, como `Button` y
-// `ButtonLink`. Por ahora solo lo usa esta vista; cuando lo use otra, se mueve
-// a `app/components/`.
+// `ButtonLink`. Lo usan el panel de profesores y las pantallas de acceso.
 const campo = sva({
   slots: ["raiz", "etiqueta", "control", "error"],
   base: {
@@ -34,7 +33,10 @@ const campo = sva({
           borderWidth: "1px",
           borderColor: "border",
           bg: "bg",
-          _invalid: { borderColor: "danger" },
+          // Rojo solo con un error real (`aria-invalid`, que se pone si hay
+          // `error`). No `_invalid`: en Panda incluye `:invalid`, y un campo
+          // `required` vacío ya es `:invalid` antes de escribir nada.
+          "&[aria-invalid=true]": { borderColor: "danger" },
         },
       },
     },
