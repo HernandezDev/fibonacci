@@ -2,92 +2,9 @@ import { useEffect, useId, useRef } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react/ssr";
 import { NavLink } from "react-router";
-import { sva } from "styled-system/css";
 
 import { Button } from "~/components/Button";
-
-/* -------------------------------------------------------------------------- */
-/* 1. ESTILOS (slot recipe)                                                   */
-/* -------------------------------------------------------------------------- */
-/*
- * sva = "slot variant authoring": define los estilos de varias partes (slots)
- * del mismo componente en un solo lugar. Panda genera el CSS en build-time.
- *
- * Los colores salen de los semantic tokens de panda.config (bg, text, heading,
- * border, primary...). Nunca valores crudos como "#fff" o "gray.100": si
- * mañana cambia la paleta, se cambia en panda.config y no acá.
- *
- * Responsive: mobile-first. `base` es el valor para pantallas chicas y cada
- * breakpoint (sm, md, lg...) lo pisa de ese ancho para arriba.
- */
-const drawerStyles = sva({
-  slots: ["overlay", "panel", "header", "title", "closeButton", "body", "list", "link"],
-  base: {
-    // El <dialog> ES el overlay: ocupa toda la pantalla y es transparente.
-    // Lo que no sea el panel cuenta como "afuera" (un click ahí cierra).
-    // No definimos `display`: así el navegador conserva display:none cuando
-    // el dialog está cerrado.
-    overlay: {
-      position: "fixed",
-      inset: 0,
-      width: "100%",
-      height: "100%",
-      maxWidth: "none", // el <dialog> trae un max-width por defecto
-      maxHeight: "none",
-      margin: 0,
-      padding: 0,
-      border: "none",
-      background: "transparent",
-      color: "inherit",
-      // ::backdrop es el fondo oscuro que dibuja el navegador detrás del modal
-      _backdrop: { background: "black/50" },
-    },
-    panel: {
-      position: "fixed",
-      top: 0,
-      left: 0,
-      display: "flex",
-      flexDirection: "column",
-      height: "100dvh", // dvh: respeta la barra del navegador en celulares
-      // Responsive: en celular ocupa casi todo el ancho; desde `sm`, 20rem fijos
-      width: { base: "85vw", sm: "20rem" },
-      background: "bg",
-      color: "text",
-      boxShadow: "lg",
-    },
-    header: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: { base: "3", md: "4" },
-      borderBottom: "1px solid",
-      borderColor: "border",
-    },
-    title: { fontSize: "lg", fontWeight: "semibold", color: "heading" },
-    // El aspecto lo da <Button variant="icon">; acá solo el `display`, que
-    // Button deja a cargo de quien lo usa.
-    closeButton: { display: "inline-flex" },
-    body: {
-      flex: "1", // ocupa el espacio que sobra en el panel
-      overflowY: "auto", // si hay muchas secciones, scrollea solo el body
-      padding: "2",
-    },
-    list: { display: "flex", flexDirection: "column", gap: "1" },
-    link: {
-      display: "flex",
-      alignItems: "center",
-      gap: "3",
-      padding: "3",
-      borderRadius: "md",
-      textDecoration: "none",
-      color: "inherit",
-      _hover: { background: "bg.muted" },
-      // NavLink agrega aria-current="page" al link de la ruta activa;
-      // _currentPage es el selector &[aria-current=page]. Sin JS.
-      _currentPage: { background: "primary", color: "primary.text" },
-    },
-  },
-});
+import { menuLateralStyles } from "./menu-lateral.styles";
 
 /* -------------------------------------------------------------------------- */
 /* 2. TIPOS (la API pública del componente)                                   */
@@ -120,7 +37,7 @@ type DrawerProps = {
 export function Drawer({ open, onClose, title = "Menú", sections, children }: DrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId(); // id único para aria-labelledby
-  const styles = drawerStyles(); // { overlay: "clase", panel: "clase", ... }
+  const styles = menuLateralStyles();
 
   // React → DOM: el <dialog> tiene su propio estado interno (atributo `open`)
   // que React no controla. Traducimos la prop `open` a llamadas imperativas.
