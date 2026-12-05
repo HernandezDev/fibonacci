@@ -85,8 +85,11 @@ export default defineConfig({
         // Bordes completos (ancho, estilo y color). Semántico porque usa el rol
         // `colors.border`: si se suma el modo oscuro, lo sigue solo.
         borders: {
-          // Borde fino de una superficie (hoy, la caja de los mails).
+          // Borde fino de una superficie.
           base: { value: '1px solid {colors.border}' },
+          // Borde de una tarjeta, un poco más marcado que `base` (hoy, la caja
+          // de los mails).
+          tarjeta: { value: '1px solid {colors.mist.300}' },
         },
       },
       // Tipografía reutilizable: `css({ textStyle: "titulo" })`. Solo tamaño,

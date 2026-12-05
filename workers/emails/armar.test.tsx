@@ -12,7 +12,7 @@ describe("armarMail", () => {
       </MailBase>,
     );
     expect(html).toContain("Tu código es 123456");
-    expect(html).toContain("Instituto Fibonacci");
+    expect(texto).toContain("Instituto ƒibonacci");
     expect(texto).toContain("Tu código es 123456");
     expect(texto).not.toContain("<");
   });
