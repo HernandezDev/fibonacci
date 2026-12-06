@@ -22,18 +22,12 @@ import { MensajeDeError } from "./MensajeDeError";
 // `ButtonLink`. Lo usan el panel de profesores y las pantallas de acceso.
 // La validación es la nativa del navegador (`required`, `type="email"`,
 // `minLength`, `pattern`), pero su mensaje se muestra acá, con el estilo de los
-// errores, en vez del globo del navegador (ver `useCampo`).
-// `posicionMensaje` decide dónde va ese mensaje: `bottom` (por defecto) debajo
-// del control; `left` a su izquierda, en dos renglones (la etiqueta arriba; el
-// mensaje y el control abajo). Con `left` el lugar del mensaje aparece solo
-// cuando hay mensaje: la raíz mide lo que el control y, al aparecer el error,
-// se ensancha hacia la izquierda (el mensaje tiene un ancho máximo y se parte
-// en renglones). El ancho del control lo pone quien usa el campo (por ejemplo,
-// `"& input"`).
+// errores y debajo del control, en vez del globo del navegador (ver
+// `useCampo`).
 const campo = sva({
-  slots: ["raiz", "etiqueta", "control", "mensaje"],
+  slots: ["raiz", "etiqueta", "control"],
   base: {
-    raiz: {},
+    raiz: { display: "flex", flexDirection: "column", gap: "1" },
     etiqueta: { textStyle: "detalle", color: "heading", _disabled: { opacity: 0.5 } },
     control: {
       _focusVisible: { outline: "2px solid", outlineColor: "primary", outlineOffset: "2px" },
@@ -69,27 +63,8 @@ const campo = sva({
         },
       },
     },
-    posicionMensaje: {
-      bottom: { raiz: { display: "flex", flexDirection: "column", gap: "1" } },
-      // El mensaje va primero en el segundo renglón (`gridColumn: 1`) aunque
-      // en el HTML esté después del control: así el lector de pantalla lo lee
-      // después, y el control queda pegado a lo que tenga a su derecha. Sin
-      // `columnGap`: con el mensaje ausente, la segunda columna queda vacía y
-      // el espacio entre columnas sobraría; lo da el margen del mensaje.
-      left: {
-        raiz: {
-          display: "grid",
-          gridTemplateColumns: "auto auto",
-          justifyContent: "start",
-          alignItems: "center",
-          rowGap: "1",
-        },
-        etiqueta: { gridColumn: "1 / -1" },
-        mensaje: { gridColumn: "1", gridRow: "2", maxW: "48", mr: "3" },
-      },
-    },
   },
-  defaultVariants: { tipo: "caja", posicionMensaje: "bottom" },
+  defaultVariants: { tipo: "caja" },
 });
 
 // Lo que tienen todos los campos. La etiqueta es obligatoria: un campo sin
@@ -103,7 +78,6 @@ type Comunes = {
   etiqueta: ReactNode;
   error?: string;
   mensajeInvalido?: string;
-  posicionMensaje?: "bottom" | "left";
   className?: string;
 };
 
@@ -183,7 +157,6 @@ export function CampoSelect({
   etiqueta,
   error,
   mensajeInvalido,
-  posicionMensaje,
   className,
   id,
   children,
@@ -197,7 +170,7 @@ export function CampoSelect({
     onInput,
     onBlur,
   });
-  const c = campo({ tipo: "caja", posicionMensaje });
+  const c = campo({ tipo: "caja" });
   return (
     <div className={cx(c.raiz, className)}>
       <label htmlFor={control.id} data-disabled={props.disabled || undefined} className={c.etiqueta}>
@@ -206,11 +179,7 @@ export function CampoSelect({
       <select {...control} className={c.control} {...props}>
         {children}
       </select>
-      {mensaje && (
-        <MensajeDeError id={idError} className={c.mensaje}>
-          {mensaje}
-        </MensajeDeError>
-      )}
+      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
     </div>
   );
 }
@@ -221,7 +190,6 @@ export function CampoTexto({
   etiqueta,
   error,
   mensajeInvalido,
-  posicionMensaje,
   className,
   id,
   onInvalid,
@@ -234,18 +202,14 @@ export function CampoTexto({
     onInput,
     onBlur,
   });
-  const c = campo({ tipo: "caja", posicionMensaje });
+  const c = campo({ tipo: "caja" });
   return (
     <div className={cx(c.raiz, className)}>
       <label htmlFor={control.id} data-disabled={props.disabled || undefined} className={c.etiqueta}>
         {etiqueta}
       </label>
       <input {...control} className={c.control} {...props} />
-      {mensaje && (
-        <MensajeDeError id={idError} className={c.mensaje}>
-          {mensaje}
-        </MensajeDeError>
-      )}
+      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
     </div>
   );
 }
@@ -258,7 +222,6 @@ export function CampoContrasena({
   etiqueta,
   error,
   mensajeInvalido,
-  posicionMensaje,
   className,
   id,
   onInvalid,
@@ -272,7 +235,7 @@ export function CampoContrasena({
     onBlur,
   });
   const [visible, setVisible] = useState(false);
-  const c = campo({ tipo: "caja", posicionMensaje });
+  const c = campo({ tipo: "caja" });
   const accion = visible ? "Ocultar contraseña" : "Mostrar contraseña";
   return (
     <div className={cx(c.raiz, className)}>
@@ -305,11 +268,7 @@ export function CampoContrasena({
           {visible ? <EyeSlashIcon size={20} aria-hidden /> : <EyeIcon size={20} aria-hidden />}
         </Button>
       </div>
-      {mensaje && (
-        <MensajeDeError id={idError} className={c.mensaje}>
-          {mensaje}
-        </MensajeDeError>
-      )}
+      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
     </div>
   );
 }

@@ -47,19 +47,25 @@ export function FilaMiMateria({
   return (
     <fetcher.Form method="post">
       <input type="hidden" name="id" value={materia.id} />
-      <div className={hstack({ justify: "space-between", gap: "3" })}>
-        <span className={css({ flex: "1" })}>
-          {materia.nombre}
-          {!ofrecer && materia.precioPorBloque !== null && (
-            <span className={css({ ml: "2", textStyle: "detalle" })}>
-              {formatearPrecio(materia.precioPorBloque)}
-            </span>
-          )}
-          {!materia.enCatalogo && (
-            <span className={css({ ml: "2", textStyle: "detalle" })}>
-              pausada por el instituto
-            </span>
-          )}
+      {/* Alineada arriba (`start`) y no al centro: cuando aparece el mensaje
+          debajo del precio, la fila crece hacia abajo y el nombre, el campo y
+          el botón no se mueven. El nombre ocupa el alto del botón (44 px) y se
+          centra adentro, así sin mensaje se ve igual que centrada. */}
+      <div className={hstack({ justify: "space-between", gap: "3", alignItems: "start" })}>
+        <span className={css({ flex: "1", minH: "11", display: "flex", alignItems: "center" })}>
+          <span>
+            {materia.nombre}
+            {!ofrecer && materia.precioPorBloque !== null && (
+              <span className={css({ ml: "2", textStyle: "detalle" })}>
+                {formatearPrecio(materia.precioPorBloque)}
+              </span>
+            )}
+            {!materia.enCatalogo && (
+              <span className={css({ ml: "2", textStyle: "detalle" })}>
+                pausada por el instituto
+              </span>
+            )}
+          </span>
         </span>
         {ofrecer && (
           <CampoTexto
@@ -75,14 +81,11 @@ export function FilaMiMateria({
             step={1}
             required
             mensajeInvalido="Poné un precio válido"
-            // El mensaje al costado, para no estirar la fila hacia abajo: a la
-            // izquierda, así el campo queda pegado al botón +. Su lugar aparece
-            // solo con el error; el campo mide 7rem.
-            posicionMensaje="left"
             placeholder="Precio"
             defaultValue={materia.precioPorBloque ?? undefined}
             disabled={guardando || !materia.enCatalogo}
-            className={css({ "& input": { w: "28" } })}
+            // 7rem para el campo y su mensaje, que se parte en renglones debajo.
+            className={css({ w: "28" })}
           />
         )}
         <Button
