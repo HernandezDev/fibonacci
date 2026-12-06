@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { conDatosRegionales, handleAuth } from "./auth";
 import { withDb } from "./pg-client";
 import { materias } from "./routes/materias";
+import { profesor } from "./routes/profesor";
 import { profesores } from "./routes/profesores";
 import { turnos } from "./routes/turnos";
 import { usuarios } from "./routes/usuarios";
@@ -24,6 +25,7 @@ const app = new Hono<{ Bindings: Env }>()
     ),
   )
   .route("/materias", materias)
+  .route("/profesor", profesor)
   .route("/profesores", profesores)
   .route("/turnos", turnos)
   .route("/usuarios", usuarios)

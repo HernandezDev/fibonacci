@@ -65,12 +65,6 @@ export const habilitarMateria = z.object({
   habilitado: z.boolean(),
 } satisfies CamposDe<typeof profesorMateria>);
 
-// Profesor: ofrecer o dejar de ofrecer una materia habilitada. El profesor sale
-// de la sesión; la materia, del parámetro de la ruta.
-export const activarMateria = z.object({
-  activo: z.boolean(),
-} satisfies CamposDe<typeof profesorMateria>);
-
 // Turnos libres: opcionalmente, solo los de una materia.
 export const filtroDisponibles = z.object({ materiaId: z.uuid().optional() });
 
