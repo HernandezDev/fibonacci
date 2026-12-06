@@ -21,12 +21,19 @@ import { MensajeDeError } from "./MensajeDeError";
 // variante. Un componente por elemento sobre la misma receta, como `Button` y
 // `ButtonLink`. Lo usan el panel de profesores y las pantallas de acceso.
 // La validación es la nativa del navegador (`required`, `type="email"`,
-// `minLength`, `pattern`), pero su mensaje se muestra acá, debajo del campo y
-// con el estilo de los errores, en vez del globo del navegador (ver `useCampo`).
+// `minLength`, `pattern`), pero su mensaje se muestra acá, con el estilo de los
+// errores, en vez del globo del navegador (ver `useCampo`).
+// `posicionMensaje` decide dónde va ese mensaje: `bottom` (por defecto) debajo
+// del control; `left` a su izquierda, en dos renglones (la etiqueta arriba; el
+// mensaje y el control abajo). Con `left` el lugar del mensaje aparece solo
+// cuando hay mensaje: la raíz mide lo que el control y, al aparecer el error,
+// se ensancha hacia la izquierda (el mensaje tiene un ancho máximo y se parte
+// en renglones). El ancho del control lo pone quien usa el campo (por ejemplo,
+// `"& input"`).
 const campo = sva({
-  slots: ["raiz", "etiqueta", "control"],
+  slots: ["raiz", "etiqueta", "control", "mensaje"],
   base: {
-    raiz: { display: "flex", gap: "1" },
+    raiz: {},
     etiqueta: { textStyle: "detalle", color: "heading", _disabled: { opacity: 0.5 } },
     control: {
       _focusVisible: { outline: "2px solid", outlineColor: "primary", outlineOffset: "2px" },
@@ -36,7 +43,6 @@ const campo = sva({
   variants: {
     tipo: {
       caja: {
-        raiz: { flexDirection: "column" },
         control: {
           w: "full",
           px: "4",
@@ -63,15 +69,43 @@ const campo = sva({
         },
       },
     },
+    posicionMensaje: {
+      bottom: { raiz: { display: "flex", flexDirection: "column", gap: "1" } },
+      // El mensaje va primero en el segundo renglón (`gridColumn: 1`) aunque
+      // en el HTML esté después del control: así el lector de pantalla lo lee
+      // después, y el control queda pegado a lo que tenga a su derecha. Sin
+      // `columnGap`: con el mensaje ausente, la segunda columna queda vacía y
+      // el espacio entre columnas sobraría; lo da el margen del mensaje.
+      left: {
+        raiz: {
+          display: "grid",
+          gridTemplateColumns: "auto auto",
+          justifyContent: "start",
+          alignItems: "center",
+          rowGap: "1",
+        },
+        etiqueta: { gridColumn: "1 / -1" },
+        mensaje: { gridColumn: "1", gridRow: "2", maxW: "48", mr: "3" },
+      },
+    },
   },
-  defaultVariants: { tipo: "caja" },
+  defaultVariants: { tipo: "caja", posicionMensaje: "bottom" },
 });
 
 // Lo que tienen todos los campos. La etiqueta es obligatoria: un campo sin
 // etiqueta no se puede usar con lector de pantalla. `error` es un error que
 // llega de afuera (por ejemplo, de la API); tiene prioridad sobre el del
-// navegador.
-type Comunes = { etiqueta: ReactNode; error?: string; className?: string };
+// navegador. `mensajeInvalido` reemplaza el texto del navegador cuando el
+// campo no pasa su validación (vacío, fuera de rango, formato): sirve cuando el
+// genérico no dice lo que hace falta ("Poné un precio" en vez de "Introduce un
+// número").
+type Comunes = {
+  etiqueta: ReactNode;
+  error?: string;
+  mensajeInvalido?: string;
+  posicionMensaje?: "bottom" | "left";
+  className?: string;
+};
 
 type Control = HTMLInputElement | HTMLSelectElement;
 type Eventos<E extends Control> = Pick<
@@ -89,13 +123,15 @@ type Evento<E extends Control, K extends keyof Eventos<E>> = Parameters<
 // - `invalid`: el navegador lo dispara al enviar el formulario con este campo
 //   inválido. `preventDefault()` saca su globo, pero el formulario sigue sin
 //   enviarse; se muestra su mismo texto (`validationMessage`, en el idioma del
-//   navegador: "Faltan 3 caracteres..." y similares). Sin el globo, algunos
+//   navegador: "Faltan 3 caracteres..." y similares), o `mensajeInvalido` si
+//   se pasó. Sin el globo, algunos
 //   navegadores no llevan el foco al campo: se lleva al primero inválido.
 // - `input`: al escribir se borra el mensaje.
 // - `blur`: si ya había fallado, al salir se vuelve a revisar.
 function useCampo<E extends Control>(
   id: string | undefined,
   error: string | undefined,
+  mensajeInvalido: string | undefined,
   eventos: Eventos<E>,
 ) {
   const generado = useId();
@@ -116,7 +152,7 @@ function useCampo<E extends Control>(
       onInvalid(e: Evento<E, "onInvalid">) {
         e.preventDefault();
         const control = e.currentTarget;
-        setNativo(control.validationMessage);
+        setNativo(mensajeInvalido ?? control.validationMessage);
         setRevisar(true);
         const primero = Array.from(control.form?.elements ?? []).find(
           (el) => "validity" in el && !(el as Control).validity.valid,
@@ -129,7 +165,14 @@ function useCampo<E extends Control>(
         eventos.onInput?.(e);
       },
       onBlur(e: Evento<E, "onBlur">) {
-        if (revisar) setNativo(e.currentTarget.validationMessage);
+        if (revisar) {
+          const control = e.currentTarget;
+          setNativo(
+            control.validity.valid
+              ? ""
+              : (mensajeInvalido ?? control.validationMessage),
+          );
+        }
         eventos.onBlur?.(e);
       },
     },
@@ -139,6 +182,8 @@ function useCampo<E extends Control>(
 export function CampoSelect({
   etiqueta,
   error,
+  mensajeInvalido,
+  posicionMensaje,
   className,
   id,
   children,
@@ -147,12 +192,12 @@ export function CampoSelect({
   onBlur,
   ...props
 }: Comunes & Omit<ComponentProps<"select">, "className">) {
-  const { idError, mensaje, control } = useCampo<HTMLSelectElement>(id, error, {
+  const { idError, mensaje, control } = useCampo<HTMLSelectElement>(id, error, mensajeInvalido, {
     onInvalid,
     onInput,
     onBlur,
   });
-  const c = campo({ tipo: "caja" });
+  const c = campo({ tipo: "caja", posicionMensaje });
   return (
     <div className={cx(c.raiz, className)}>
       <label htmlFor={control.id} data-disabled={props.disabled || undefined} className={c.etiqueta}>
@@ -161,7 +206,11 @@ export function CampoSelect({
       <select {...control} className={c.control} {...props}>
         {children}
       </select>
-      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
+      {mensaje && (
+        <MensajeDeError id={idError} className={c.mensaje}>
+          {mensaje}
+        </MensajeDeError>
+      )}
     </div>
   );
 }
@@ -171,6 +220,8 @@ export function CampoSelect({
 export function CampoTexto({
   etiqueta,
   error,
+  mensajeInvalido,
+  posicionMensaje,
   className,
   id,
   onInvalid,
@@ -178,19 +229,23 @@ export function CampoTexto({
   onBlur,
   ...props
 }: Comunes & Omit<ComponentProps<"input">, "className">) {
-  const { idError, mensaje, control } = useCampo<HTMLInputElement>(id, error, {
+  const { idError, mensaje, control } = useCampo<HTMLInputElement>(id, error, mensajeInvalido, {
     onInvalid,
     onInput,
     onBlur,
   });
-  const c = campo({ tipo: "caja" });
+  const c = campo({ tipo: "caja", posicionMensaje });
   return (
     <div className={cx(c.raiz, className)}>
       <label htmlFor={control.id} data-disabled={props.disabled || undefined} className={c.etiqueta}>
         {etiqueta}
       </label>
       <input {...control} className={c.control} {...props} />
-      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
+      {mensaje && (
+        <MensajeDeError id={idError} className={c.mensaje}>
+          {mensaje}
+        </MensajeDeError>
+      )}
     </div>
   );
 }
@@ -202,6 +257,8 @@ export function CampoTexto({
 export function CampoContrasena({
   etiqueta,
   error,
+  mensajeInvalido,
+  posicionMensaje,
   className,
   id,
   onInvalid,
@@ -209,13 +266,13 @@ export function CampoContrasena({
   onBlur,
   ...props
 }: Comunes & Omit<ComponentProps<"input">, "className" | "type">) {
-  const { idError, mensaje, control } = useCampo<HTMLInputElement>(id, error, {
+  const { idError, mensaje, control } = useCampo<HTMLInputElement>(id, error, mensajeInvalido, {
     onInvalid,
     onInput,
     onBlur,
   });
   const [visible, setVisible] = useState(false);
-  const c = campo({ tipo: "caja" });
+  const c = campo({ tipo: "caja", posicionMensaje });
   const accion = visible ? "Ocultar contraseña" : "Mostrar contraseña";
   return (
     <div className={cx(c.raiz, className)}>
@@ -248,7 +305,11 @@ export function CampoContrasena({
           {visible ? <EyeSlashIcon size={20} aria-hidden /> : <EyeIcon size={20} aria-hidden />}
         </Button>
       </div>
-      {mensaje && <MensajeDeError id={idError}>{mensaje}</MensajeDeError>}
+      {mensaje && (
+        <MensajeDeError id={idError} className={c.mensaje}>
+          {mensaje}
+        </MensajeDeError>
+      )}
     </div>
   );
 }
